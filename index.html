@@ -3503,7 +3503,10 @@ function vRecords(sel){const R=getRecs(),keys=Object.keys(R).filter(k=>R[k].leng
   $('#rcCopy').onclick=()=>copy(JSON.stringify(getRecs()));$('#rcDl').onclick=()=>dl('motion-tap-records.json',JSON.stringify(getRecs(),null,1),'application/json');
   $('#rcDel').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){store.set('recs',{});vRecords();toast('기록을 지웠어요')}else{b.dataset.sure=1;b.textContent='한 번 더 누르면 모두 지워져요'}}}
 /* ================= 실시간 대결 (여러 휴대폰) ================= */
-const LIVE_G=['m-random','r-light','r-mole','m-pick','m-shuffle','m-home','r-limit','b-stroop','b-arrow','h-swipe'];
+const LIVE_EX=new Set(['r-test','r-traffic','h-lr','s-sound','m-rev','m-comp','s-piano','s-xylo']);
+function liveGroups(){const gs=Object.entries(CATS).filter(([k])=>k!=='versus').map(([k,c])=>[c.t,GAMES.filter(g=>g.cat===k&&!LIVE_EX.has(g.id)&&!isHid(g.id)).map(g=>g.id)]);
+  const bank=Object.keys(GI).filter(k=>/^bank-\d+-\d$/.test(k)&&!isHid(k)&&GI[k].cfg&&GI[k].cfg.items&&GI[k].cfg.items.length);if(bank.length)gs.push(['교과 퀴즈 (교과·수준별)',bank]);return gs.filter(g=>g[1].length)}
+const liveOk=id=>!!GI[id]&&!LIVE_EX.has(id)&&GI[id].cat!=='versus';
 const LV={rm:null,role:null,code:'',name:'',rd:0,gid:'m-random',time:30,diff:'normal',phase:'lobby',heard:0,offs:[],myRd:0,hb:null,lastPres:0,presT:null,final:null,api:null};
 let liveP=null;
 function liveInit(){if(!liveP)liveP=(async()=>{const SL=CONTENT.live;if(SL&&SL.url&&SL.key){try{const room=await sbRoomApi(SL);return{room,admin:BUILD==='admin',sb:true,pin:String(SL.pin||'')}}catch(e){return{room:null,admin:false,sbFail:true}}}
@@ -3566,7 +3569,7 @@ async function lvCreate(){const b=$('#lvMake');if(b){b.disabled=true;b.textConte
   lvHostView()}
 function lvHostView(){const box=$('#lvBox');if(!box)return;const g=lvGame(LV.gid);
   box.innerHTML=`<div class="panel lvcode"><div class="mut small">대결 방 번호 · <span id="lvConn">연결됨</span></div><div class="code">${esc(LV.code)}</div><div class="mut small">학생: 메뉴 → 실시간 대결 → 방 번호와 이름 입력</div></div>
-  <div class="panel"><div class="field"><span class="lb">게임</span><select id="lvG">${LIVE_G.map(id=>`<option value="${id}"${id===LV.gid?' selected':''}>${esc(GI[id].title)}</option>`).join('')}</select><span class="mut small" id="lvHow">${esc(g.how||'')}</span></div>
+  <div class="panel"><div class="field"><span class="lb">게임</span><select id="lvG">${liveGroups().map(([t,ids])=>`<optgroup label="${esc(t)}">${ids.map(id=>`<option value="${id}"${id===LV.gid?' selected':''}>${esc(GI[id].title)}</option>`).join('')}</optgroup>`).join('')}</select><span class="mut small" id="lvHow">${esc(g.how||'')}</span></div>
    <div class="field"><span class="lb">시간</span><div class="seg" data-o="time">${[15,20,30,45,60].map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===LV.time}">${v}초</button>`).join('')}</div></div>
    <div class="field"><span class="lb">난이도</span><div class="seg" data-o="diff">${[['easy','쉬움'],['normal','보통'],['hard','어려움']].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===LV.diff}">${l}</button>`).join('')}</div></div>
    <div class="btns"><button class="btn pri" type="button" id="lvGo">${ico('play')}<span id="lvGoT">${LV.rd?'다음 판 시작':'대결 시작'}</span></button><button class="btn" type="button" id="lvStop">${ico('x')}지금 끝내기</button><button class="btn" type="button" id="lvCopy">${ico('copy')}결과 복사</button><button class="btn" type="button" id="lvEnd">${ico('back')}방 닫기</button></div></div>
@@ -3590,7 +3593,7 @@ async function lvJoin(code,name){const b=$('#lvJoin');if(b){b.disabled=true;b.te
   await liveLeave();try{LV.rm=await LV.api.room.join('mt-'+code)}catch(e){const er=$('#lvErr');if(er)er.textContent='방에 들어가지 못했어요. 번호를 확인하고 다시 눌러 주세요';if(b){b.disabled=false;b.innerHTML=ico('play')+'들어가기'}return}
   Object.assign(LV,{role:'s',code,name,rd:0,myRd:0,heard:0,phase:'lobby'});
   lvPres({role:'s',nm:name,st:'wait',rd:0,sc:null},true);
-  LV.offs.push(LV.rm.on('battle',m=>{const d=m.data;if(!d||typeof d!=='object')return;LV.heard=Date.now();LV.rd=d.rd|0;LV.gid=LIVE_G.includes(d.gid)?d.gid:'m-random';LV.time=+d.time||30;LV.phase=d.phase||'lobby';
+  LV.offs.push(LV.rm.on('battle',m=>{const d=m.data;if(!d||typeof d!=='object')return;LV.heard=Date.now();LV.rd=d.rd|0;LV.gid=liveOk(d.gid)?d.gid:'m-random';LV.time=+d.time||30;LV.phase=d.phase||'lobby';
     if(d.k==='start'||(d.k==='state'&&d.phase==='play'&&d.rd>LV.myRd&&+d.el<4))lvStart(d);else if(d.k==='stop')lvStop(d);lvStuDraw()},()=>{}));
   LV.offs.push(LV.rm.onPeers(()=>lvStuDraw(),()=>{}));
   LV.offs.push(LV.rm.onConnection(c=>{const d=$('#lvConn');if(d)d.textContent=c?'':'연결 끊김 · 다시 연결 중'},()=>{}));
