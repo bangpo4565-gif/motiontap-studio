@@ -351,6 +351,13 @@ td.r,th.r{text-align:right;white-space:nowrap}
 @media(max-width:560px){.lvrow{grid-template-columns:26px 1fr 1fr 36px}.lvrow select[data-f=gid]{grid-column:2/4}.lvrow select[data-f=time]{grid-column:2}.lvrow [data-del]{grid-row:1;grid-column:4}}
 .lvnext{display:grid;gap:3px;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blue) 14%,transparent);border:1px solid var(--blue)}
 .lvtot td,.lvtot th{white-space:nowrap}
+#lvOv{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center;color:#eaf1ff;background:radial-gradient(120% 80% at 50% 20%,#14237a 0,#0a1766 40%,#04070f 100%);animation:fadein .25s}
+#lvOv small{font-size:16px;font-weight:700;color:#9feeff;letter-spacing:.04em}#lvOv p{margin:4px 0;font-size:17px;max-width:420px}#lvOv .mut{color:#9fb0d8;font-size:15px}
+#lvOv .big{font-family:"Saira Condensed",sans-serif;font-size:clamp(72px,24vw,150px);line-height:1;color:#2ee6ff;text-shadow:0 0 30px #2ee6ff88}#lvOv .big i{font-style:normal;font-size:.35em;color:#cfe0ff;margin-left:6px}
+#lvOv .nxt{font-size:clamp(24px,7vw,40px);font-weight:800}
+#lvOv .cd{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:clamp(110px,40vw,240px);line-height:1;color:#fff;text-shadow:0 0 30px #2ee6ff}#lvOv .cd.hot{color:#ffc83d;text-shadow:0 0 40px #ffc83d;animation:cdpop .9s}
+@keyframes cdpop{0%{transform:scale(1.6);opacity:0}30%{transform:scale(1);opacity:1}}@keyframes fadein{from{opacity:0}}
+#lvOv .btn{margin-top:14px;min-width:160px}
 </style>
 </head>
 <body>
@@ -3574,16 +3581,19 @@ const lvGame=id=>GI[id]||GI['m-random'];
 const lvCode=()=>String(1000+ri(9000));
 function lvPres(patch,now){if(!LV.rm)return;Object.assign(LV.pend=LV.pend||{},patch);const go=()=>{LV.presT=null;const p=LV.pend;LV.pend=null;LV.lastPres=Date.now();if(LV.rm&&p)LV.rm.presence(p).catch(()=>{})};
   if(now||Date.now()-LV.lastPres>(LV.api&&LV.api.sb?3000:250)){clearTimeout(LV.presT);go()}else if(!LV.presT)LV.presT=setTimeout(go,LV.api&&LV.api.sb?3000:250)}
-async function liveLeave(){LV.offs.forEach(f=>{try{f()}catch(e){}});LV.offs=[];clearInterval(LV.hb);LV.hb=null;const r=LV.rm;LV.rm=null;LV.role=null;LV.final=null;if(r)try{await r.leave()}catch(e){}}
+async function liveLeave(){lvOvClose();LV.offs.forEach(f=>{try{f()}catch(e){}});LV.offs=[];clearInterval(LV.hb);LV.hb=null;const r=LV.rm;LV.rm=null;LV.role=null;LV.final=null;if(r)try{await r.leave()}catch(e){}}
 /* 게임 중 점수 보내기 */
 window.liveTick=function(){if(!LV.rm||LV.role!=='s'||!P.cfg||!P.cfg.battle)return;const s=P.stats;lvPres({st:'play',rd:LV.myRd,sc:scoreVal(),hit:s.hit,fail:s.fail})};
+function lvOv(html){let o=document.getElementById('lvOv');if(!o){o=document.createElement('div');o.id='lvOv';o.setAttribute('role','status');o.setAttribute('aria-live','polite');document.body.appendChild(o)}o.innerHTML=html;const c=o.querySelector('[data-ovx]');if(c)c.onclick=lvOvClose}
+function lvOvClose(){const o=document.getElementById('lvOv');if(o)o.remove()}
 window.liveDone=function(R,e,reason){if(!LV.rm||LV.role!=='s')return;const quit=reason==='중간 종료';
+  if(LV.mn>1){const last=LV.mi>=LV.mn-1;setTimeout(()=>lvOv(last?`<small>${LV.mn}/${LV.mn}번째 게임 끝</small><b class="big">${esc(String(R.val))}<i>${esc(R.unit||'점')}</i></b><p><b>모든 게임이 끝났어요!</b></p><p class="mut">선생님이 종합 순위를 알려 줄 거예요.</p>`:`<small>${LV.mi+1}/${LV.mn}번째 게임 끝</small><b class="big">${esc(String(R.val))}<i>${esc(R.unit||'점')}</i></b><p><b>다음 게임이 곧 시작돼요</b></p><p class="mut">화면을 끄거나 나가지 말고 기다려 주세요. 친구들이 끝나면 3, 2, 1 후 바로 시작해요.</p>`),350)}
   lvPres({st:quit?'quit':'done',rd:LV.myRd,sc:R.val,hit:e.hit,fail:e.fail,acc:e.acc==null?null:Math.round(e.acc*100),avg:e.avg==null?null:Math.round(e.avg)},true);
   const fin={nm:LV.name,rd:LV.myRd,st:quit?'quit':'done',sc:R.val,hit:e.hit,fail:e.fail,acc:e.acc==null?null:Math.round(e.acc*100),avg:e.avg==null?null:Math.round(e.avg)};[0,1500,4000].forEach(t=>setTimeout(()=>{if(LV.rm)LV.rm.emit('res',fin).catch(()=>{})},t));
   setTimeout(()=>{$$('#play [data-r=again],#play [data-r=edit]').forEach(b=>b.style.display='none');const x=$('#play [data-r=exit]');if(x)x.innerHTML=ico('back')+'대결 방으로'},0)};
-function lvStart(d){if(LV.role!=='s'||!d||d.rd<=LV.myRd)return;LV.myRd=d.rd;LV.phase='play';const g=lvGame(d.gid);
+function lvStart(d){if(LV.role!=='s'||!d||d.rd<=LV.myRd)return;LV.myRd=d.rd;LV.phase='play';const g=lvGame(d.gid);lvOvClose();const late=d.k==='state'?Math.floor(+d.el||0):0;
   lvPres({st:'play',rd:d.rd,sc:0,hit:0,fail:0,acc:null,avg:null},true);
-  runGame(g,{time:+d.time||30,diff:d.diff||'normal',battle:true,goal:0,sets:1})}
+  runGame(g,{time:Math.max(5,(+d.time||30)-late),diff:d.diff||'normal',battle:true,goal:0,sets:1});if(late)toast('늦게 들어왔어요. 남은 시간만큼 해요')}
 function lvStop(d){if(LV.role!=='s')return;if(P.on&&P.cfg&&P.cfg.battle&&!P.ended&&d.rd===LV.myRd)finish('선생님이 종료')}
 /* 참가자 정리 */
 function lvPeers(){if(!LV.rm)return[];return LV.rm.peers().filter(p=>p.kind==='viewer'&&p.presence&&p.presence.role==='s').map(p=>{const q=p.presence;return{peer:p.peer,me:p.sameTab,nm:String(q.nm||'이름 없음').slice(0,20),st:q.rd===LV.rd?String(q.st||'wait'):'wait',sc:q.rd===LV.rd&&typeof q.sc==='number'?q.sc:null,hit:q.rd===LV.rd?q.hit|0:0,fail:q.rd===LV.rd?q.fail|0:0,acc:q.rd===LV.rd?q.acc:null,avg:q.rd===LV.rd?q.avg:null}})}
@@ -3656,15 +3666,15 @@ function lvHostView(){const box=$('#lvBox');if(!box)return;if(!LV.list)LV.list=[
   $('#lvEnd').onclick=async()=>{clearInterval(LV.nextT);LV.mt=null;await liveLeave();lvEntry(LV.api)};
   drawList();lvHostDraw()}
 function lvPlayNext(){const M=LV.mt;clearInterval(LV.nextT);const nx=$('#lvNext');if(nx)nx.hidden=true;M.mi++;const x=M.list[M.mi];if(!x)return;
-  Object.assign(LV,{gid:x.gid,time:x.time,diff:x.diff});LV.rd++;LV.keep={};LV.startAt=Date.now();LV.phase='play';LV.final=null;LV.send('start');
+  Object.assign(LV,{gid:x.gid,time:x.time,diff:x.diff});LV.rd++;LV.keep={};LV.startAt=Date.now();LV.phase='play';LV.final=null;LV.send('start');const rd0=LV.rd;[1200,2600].forEach(t=>setTimeout(()=>{if(LV.role==='h'&&LV.rd===rd0&&LV.phase==='play')LV.send('start')},t));
   toast(M.list.length>1?`${M.mi+1}번째 게임 시작! ${lvGame(x.gid).title}`:`${LV.rd}번째 판 시작!`);
   clearTimeout(LV.endT);LV.endT=setTimeout(()=>{if(LV.role==='h'&&LV.phase==='play'){LV.phase='end';LV.send('state');lvHostDraw()}},(LV.time+6)*1000);
   if(LV.drawList)LV.drawList();lvHostDraw()}
 function lvRecord(){const M=LV.mt;if(!M||M.mi<0)return;const o=M.per[M.mi]||(M.per[M.mi]={});lvHostList().forEach(x=>{if(x.sc!=null)o[x.nm]=x.sc});
   if(M.rec===LV.rd)return;M.rec=LV.rd;
-  if(M.mi<M.list.length-1){let n=10;const show=()=>{const e=$('#lvNext');if(e){e.hidden=false;e.innerHTML=`<b>다음 게임 ${n}초 뒤 자동 시작</b><span class="mut small">${M.mi+2}번째: ${esc(lvGame(M.list[M.mi+1].gid).title)} · 바로 하려면 "다음 게임 시작"을 누르세요</span>`}};show();
+  if(M.mi<M.list.length-1){let n=10;const nt=lvGame(M.list[M.mi+1].gid).title;const show=()=>{if(LV.rm)LV.rm.emit('next',{mi:M.mi+1,mn:M.list.length,title:nt,n}).catch(()=>{});const e=$('#lvNext');if(e){e.hidden=false;e.innerHTML=`<b>다음 게임 ${n}초 뒤 자동 시작</b><span class="mut small">${M.mi+2}번째: ${esc(lvGame(M.list[M.mi+1].gid).title)} · 바로 하려면 "다음 게임 시작"을 누르세요</span>`}};show();
     clearInterval(LV.nextT);LV.nextT=setInterval(()=>{n--;if(n<=0){clearInterval(LV.nextT);if(LV.role==='h'&&LV.phase!=='play'&&LV.mt===M)lvPlayNext()}else show()},1000)}
-  else{M.done=true;if(M.list.length>1)toast('모든 게임이 끝났어요. 종합 순위를 확인하세요')}
+  else{M.done=true;if(M.list.length>1){toast('모든 게임이 끝났어요. 종합 순위를 확인하세요');const sendFin=()=>{const T=lvTotals();if(LV.rm)LV.rm.emit('fin',{n:T.n,rows:T.rows.map(r=>({nm:r.nm,tot:r.tot}))}).catch(()=>{})};[1500,4000].forEach(t=>setTimeout(()=>{if(LV.mt===M)sendFin()},t))}}
   if(LV.drawList)LV.drawList()}
 function lvTotals(){const M=LV.mt;if(!M)return{rows:[],n:0};const names=new Set();M.per.forEach(o=>o&&Object.keys(o).forEach(k=>names.add(k)));lvHostList().forEach(x=>names.add(x.nm));
   const rows=[...names].map(nm=>{const sc=M.list.map((_,k)=>M.per[k]&&M.per[k][nm]!=null?M.per[k][nm]:null);return{nm,sc,tot:sc.reduce((a,v)=>a+(v||0),0)}}).sort((a,b)=>b.tot-a.tot||a.nm.localeCompare(b.nm));return{rows,n:M.list.length}}
@@ -3686,7 +3696,11 @@ async function lvJoin(code,name){const b=$('#lvJoin');if(b){b.disabled=true;b.te
   Object.assign(LV,{role:'s',code,name,rd:0,myRd:0,heard:0,phase:'lobby'});
   lvPres({role:'s',nm:name,st:'wait',rd:0,sc:null},true);
   LV.offs.push(LV.rm.on('battle',m=>{const d=m.data;if(!d||typeof d!=='object')return;LV.heard=Date.now();if(d.my&&typeof d.my==='object'&&String(d.gid).startsWith('my:')&&!GI[d.gid])try{const g=buildGame(d.my);g.id=d.gid;g.title=String(d.my.title||'선생님 게임').slice(0,40);GI[d.gid]=g}catch(e){}LV.rd=d.rd|0;LV.mi=d.mi|0;LV.mn=Math.max(1,d.mn|0);LV.gid=liveOk(d.gid)?d.gid:'m-random';LV.time=+d.time||30;LV.phase=d.phase||'lobby';
-    if(d.k==='start'||(d.k==='state'&&d.phase==='play'&&d.rd>LV.myRd&&+d.el<4))lvStart(d);else if(d.k==='stop')lvStop(d);lvStuDraw()},()=>{}));
+    if(d.k==='start'||(d.k==='state'&&d.phase==='play'&&d.rd>LV.myRd&&+d.el<(+d.time||30)-6))lvStart(d);else if(d.k==='stop')lvStop(d);lvStuDraw()},()=>{}));
+  LV.offs.push(LV.rm.on('next',m=>{const d=m.data;if(!d||typeof d!=='object')return;LV.heard=Date.now();if(P.on&&!P.ended)return;const n=d.n|0;
+    lvOv(`<small>${(d.mi|0)}/${d.mn|0}번째 게임 끝</small><p style="margin:6px 0 0">다음 게임 · ${(d.mi|0)+1}/${d.mn|0}</p><b class="nxt"></b><div class="cd${n<=3?' hot':''}" aria-label="${n}초 뒤 시작">${n}</div><p class="mut">${n<=3?'준비!':'곧 시작해요. 화면을 켜 두세요'}</p>`);const t=$('#lvOv .nxt');if(t)t.textContent=String(d.title||'').slice(0,40);if(n<=3)try{SFX.tick()}catch(e){}},()=>{}));
+  LV.offs.push(LV.rm.on('fin',m=>{const d=m.data;if(!d||!Array.isArray(d.rows))return;const i=d.rows.findIndex(r=>r&&r.nm===LV.name);if(i<0)return;const me=d.rows[i];
+    lvOv(`<small>${d.rows.length}명 중</small><b class="big">${i<3&&me.tot>0?['🥇','🥈','🥉'][i]+' ':''}${i+1}<i>위</i></b><p><b>종합 점수 ${me.tot|0}점</b></p><p class="mut">게임 ${d.n|0}개 점수를 더한 결과예요.</p><button class="btn pri" type="button" data-ovx>${ico('star')}확인</button>`);try{SFX.fan()}catch(e){}},()=>{}));
   LV.offs.push(LV.rm.onPeers(()=>lvStuDraw(),()=>{}));
   LV.offs.push(LV.rm.onConnection(c=>{const d=$('#lvConn');if(d)d.textContent=c?'':'연결 끊김 · 다시 연결 중'},()=>{}));
   LV.hb=setInterval(lvStuDraw,2000);lvStuView()}
