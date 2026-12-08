@@ -3520,6 +3520,7 @@ async function liveLeave(){LV.offs.forEach(f=>{try{f()}catch(e){}});LV.offs=[];c
 window.liveTick=function(){if(!LV.rm||LV.role!=='s'||!P.cfg||!P.cfg.battle)return;const s=P.stats;lvPres({st:'play',rd:LV.myRd,sc:scoreVal(),hit:s.hit,fail:s.fail})};
 window.liveDone=function(R,e,reason){if(!LV.rm||LV.role!=='s')return;const quit=reason==='중간 종료';
   lvPres({st:quit?'quit':'done',rd:LV.myRd,sc:R.val,hit:e.hit,fail:e.fail,acc:e.acc==null?null:Math.round(e.acc*100),avg:e.avg==null?null:Math.round(e.avg)},true);
+  const fin={nm:LV.name,rd:LV.myRd,st:quit?'quit':'done',sc:R.val,hit:e.hit,fail:e.fail,acc:e.acc==null?null:Math.round(e.acc*100),avg:e.avg==null?null:Math.round(e.avg)};[0,1500,4000].forEach(t=>setTimeout(()=>{if(LV.rm)LV.rm.emit('res',fin).catch(()=>{})},t));
   setTimeout(()=>{$$('#play [data-r=again],#play [data-r=edit]').forEach(b=>b.style.display='none');const x=$('#play [data-r=exit]');if(x)x.innerHTML=ico('back')+'대결 방으로'},0)};
 function lvStart(d){if(LV.role!=='s'||!d||d.rd<=LV.myRd)return;LV.myRd=d.rd;LV.phase='play';const g=lvGame(d.gid);
   lvPres({st:'play',rd:d.rd,sc:0,hit:0,fail:0,acc:null,avg:null},true);
@@ -3533,6 +3534,7 @@ function lvBoard(list,big){if(!list.length)return'<p class="mut" style="text-ali
   return `<ol class="lvb${big?' big':''}">`+arr.map((x,i)=>{const [stT,stC]=ST[x.st]||ST.wait;const medal=x.sc!=null&&x.sc>0&&i<3?['🥇','🥈','🥉'][i]:`<span class="rk">${i+1}</span>`;
     return `<li${x.me?' class="me"':''}><div class="r1">${medal}<b class="nm"></b>${x.me?'<i class="tag">나</i>':''}<span class="st" style="color:${stC}">${stT}</span><span class="sc">${x.sc??'-'}</span></div><div class="bar"><i style="width:${Math.round(100*(x.sc||0)/mx)}%"></i></div>${x.st==='done'?`<div class="mut small">성공 ${x.hit} · 실패 ${x.fail}${x.acc!=null?` · 정확도 ${x.acc}%`:''}${x.avg!=null?` · 평균 ${x.avg}ms`:''}</div>`:''}</li>`}).join('')+'</ol>'}
 function lvFillNames(el,list){const arr=list.slice().sort((a,b)=>(b.sc??-1)-(a.sc??-1)||(b.acc??-1)-(a.acc??-1)||(a.avg??1e9)-(b.avg??1e9)||a.nm.localeCompare(b.nm));$$('.lvb .nm',el).forEach((n,i)=>{n.textContent=arr[i].nm})}
+function lvHostList(){const K=LV.keep=LV.keep||{};const L=lvPeers();L.forEach(x=>{if(x.st==='done'||x.st==='quit')K[x.nm]=Object.assign({},x)});const out=L.map(x=>K[x.nm]&&x.st!=='done'&&x.st!=='quit'?Object.assign({},K[x.nm],{me:x.me}):x);Object.values(K).forEach(k=>{if(!out.some(x=>x.nm===k.nm))out.push(Object.assign({},k,{me:false}))});return out}
 function lvSorted(list){return list.slice().sort((a,b)=>(b.sc??-1)-(a.sc??-1)||(b.acc??-1)-(a.acc??-1)||(a.avg??1e9)-(b.avg??1e9)||a.nm.localeCompare(b.nm))}
 
 /* ---------- 화면 ---------- */
@@ -3554,10 +3556,11 @@ function lvEntry(api){const box=$('#lvBox');if(!box)return;
     if(c.length!==4){er.textContent='방 번호 4자리를 입력하세요';return}if(!n){er.textContent='이름이나 번호를 입력하세요';return}store.set('lvName',n);lvJoin(c,n)}}
 async function lvCreate(){const b=$('#lvMake');if(b){b.disabled=true;b.textContent='방을 만드는 중…'}
   await liveLeave();const code=lvCode();try{LV.rm=await LV.api.room.join('mt-'+code)}catch(e){toast('방을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요');lvEntry(LV.api);return}
-  Object.assign(LV,{role:'h',code,rd:0,phase:'lobby',final:null});lvPres({role:'h'},true);
+  Object.assign(LV,{role:'h',code,rd:0,phase:'lobby',final:null,keep:{}});lvPres({role:'h'},true);
   const send=k=>LV.rm&&LV.rm.emit('battle',{k,code:LV.code,rd:LV.rd,gid:LV.gid,time:LV.time,diff:LV.diff,phase:LV.phase,el:LV.startAt?Math.round((Date.now()-LV.startAt)/100)/10:0}).catch(()=>{});
   LV.send=send;
   LV.offs.push(LV.rm.onPeers(ch=>{if(ch.joined.length)send('state');lvHostDraw()},()=>{}));
+  LV.offs.push(LV.rm.on('res',m=>{const d=m.data;if(!d||typeof d!=='object'||d.rd!==LV.rd||!d.nm)return;const nm=String(d.nm).slice(0,20);LV.keep[nm]={peer:'r-'+nm,me:false,nm,st:d.st==='quit'?'quit':'done',sc:typeof d.sc==='number'?d.sc:null,hit:d.hit|0,fail:d.fail|0,acc:d.acc??null,avg:d.avg??null};lvHostDraw()},()=>{}));
   LV.hb=setInterval(()=>send('state'),4000);
   LV.offs.push(LV.rm.onConnection(c=>{const d=$('#lvConn');if(d)d.textContent=c?'연결됨':'연결 끊김 · 다시 연결 중'},()=>{}));
   lvHostView()}
@@ -3567,18 +3570,19 @@ function lvHostView(){const box=$('#lvBox');if(!box)return;const g=lvGame(LV.gid
    <div class="field"><span class="lb">시간</span><div class="seg" data-o="time">${[15,20,30,45,60].map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===LV.time}">${v}초</button>`).join('')}</div></div>
    <div class="field"><span class="lb">난이도</span><div class="seg" data-o="diff">${[['easy','쉬움'],['normal','보통'],['hard','어려움']].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===LV.diff}">${l}</button>`).join('')}</div></div>
    <div class="btns"><button class="btn pri" type="button" id="lvGo">${ico('play')}<span id="lvGoT">${LV.rd?'다음 판 시작':'대결 시작'}</span></button><button class="btn" type="button" id="lvStop">${ico('x')}지금 끝내기</button><button class="btn" type="button" id="lvCopy">${ico('copy')}결과 복사</button><button class="btn" type="button" id="lvEnd">${ico('back')}방 닫기</button></div></div>
-  <div class="panel"><div class="sec" style="margin:0 0 8px"><h3 style="margin:0">실시간 순위표 <span id="lvRd" class="mut small"></span></h3><span class="mut small" id="lvCnt"></span></div><div id="lvBd"></div></div>
+  <div class="panel"><div class="sec" style="margin:0 0 8px"><h3 style="margin:0"><span id="lvTtl">실시간 순위표</span> <span id="lvRd" class="mut small"></span></h3><span class="mut small" id="lvCnt"></span></div><div id="lvBd"></div></div>
   <p class="note">점수는 학생 휴대폰이 보내는 값이에요. 학생 화면이 꺼지거나 다른 앱으로 가면 연결이 끊길 수 있어요. 같은 계정으로 여러 기기를 열어도 기기마다 따로 들어와요.</p>`;
   $('#lvG').onchange=e=>{LV.gid=e.target.value;$('#lvHow').textContent=lvGame(LV.gid).how||''};
   $$('[data-o] button',box).forEach(b=>b.onclick=()=>{const o=b.parentElement.dataset.o;LV[o]=o==='time'?+b.dataset.v:b.dataset.v;$$('button',b.parentElement).forEach(x=>x.setAttribute('aria-pressed',x===b))});
-  $('#lvGo').onclick=()=>{LV.rd++;LV.startAt=Date.now();LV.phase='play';LV.final=null;LV.send('start');lvHostDraw();toast(`${LV.rd}번째 판 시작!`);
+  $('#lvGo').onclick=()=>{LV.rd++;LV.keep={};LV.startAt=Date.now();LV.phase='play';LV.final=null;LV.send('start');lvHostDraw();toast(`${LV.rd}번째 판 시작!`);
     clearTimeout(LV.endT);LV.endT=setTimeout(()=>{if(LV.role==='h'&&LV.phase==='play'){LV.phase='end';LV.send('state');lvHostDraw()}},(LV.time+6)*1000)};
   $('#lvStop').onclick=()=>{if(LV.phase!=='play'){toast('진행 중인 판이 없어요');return}LV.phase='end';LV.send('stop');lvHostDraw()};
-  $('#lvCopy').onclick=()=>{const L=lvSorted(lvPeers());if(!L.length){toast('아직 결과가 없어요');return}copy(`[실시간 대결] 방 ${LV.code} · ${LV.rd}번째 판 · ${lvGame(LV.gid).title} · ${LV.time}초\n`+L.map((x,i)=>`${i+1}. ${x.nm}  ${x.sc??'-'}점${x.acc!=null?`  정확도 ${x.acc}%`:''}${x.avg!=null?`  평균 ${x.avg}ms`:''}  (${(ST[x.st]||ST.wait)[0]})`).join('\n'))};
+  $('#lvCopy').onclick=()=>{const L=lvSorted(lvHostList());if(!L.length){toast('아직 결과가 없어요');return}copy(`[실시간 대결] 방 ${LV.code} · ${LV.rd}번째 판 · ${lvGame(LV.gid).title} · ${LV.time}초\n`+L.map((x,i)=>`${i+1}. ${x.nm}  ${x.sc??'-'}점${x.acc!=null?`  정확도 ${x.acc}%`:''}${x.avg!=null?`  평균 ${x.avg}ms`:''}  (${(ST[x.st]||ST.wait)[0]})`).join('\n'))};
   $('#lvEnd').onclick=async()=>{await liveLeave();lvEntry(LV.api)};
   lvHostDraw()}
-function lvHostDraw(){const bd=$('#lvBd');if(!bd||LV.role!=='h')return;const L=lvPeers();bd.innerHTML=lvBoard(L,true);lvFillNames(bd,L);
+function lvHostDraw(){const bd=$('#lvBd');if(!bd||LV.role!=='h')return;const L=lvHostList();bd.innerHTML=lvBoard(L,true);lvFillNames(bd,L);
   const done=L.filter(x=>x.st==='done'||x.st==='quit').length;$('#lvCnt').textContent=`참가 ${L.length}명${LV.rd?` · 완료 ${done}명`:''}`;
+  const ttl=$('#lvTtl');if(ttl)ttl.textContent=LV.rd&&LV.phase!=='play'?'🏆 최종 순위':'실시간 순위표';
   $('#lvRd').textContent=LV.rd?`· ${LV.rd}번째 판 · ${LV.phase==='play'?'진행 중':'끝남'}`:'· 시작 전';
   const gt=$('#lvGoT');if(gt)gt.textContent=LV.rd?'다음 판 시작':'대결 시작';
   if(LV.phase==='play'&&L.length&&done===L.length){LV.phase='end';LV.send('state');setTimeout(lvHostDraw,0)}}
