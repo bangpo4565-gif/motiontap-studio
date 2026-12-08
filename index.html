@@ -335,6 +335,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .vph em{font-style:normal;font-weight:700;font-size:14px;line-height:1.3;position:relative;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vpl{position:absolute;z-index:2;right:10px;top:10px;width:38px;height:28px;border-radius:8px;background:#ff2a2a;color:#fff;display:grid;place-items:center;font-size:13px;box-shadow:0 4px 12px #0006}
 .vth.ok .vph{display:none}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.idea{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line,rgba(120,150,255,.25));background:var(--sf2,rgba(255,255,255,.04));color:inherit;font:inherit;cursor:pointer}.idea:hover,.idea:focus-visible{border-color:var(--blue)}.idea b{font-size:.95rem}.idea span{font-size:.78rem;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -3405,7 +3406,32 @@ function miniPreview(box,g,animate){const c=Object.assign({},DEF,g.cfg);box.inne
     return mk(p.x,p.y,p.big?L.r*1.35:L.r,col,lab,on)});
   if(animate&&(mode==='random'||mode==='shuffle'||mode==='sequence')){let k=0;const step=()=>{if(!box.isConnected){clearInterval(t);return}T.forEach(x=>x.classList.remove('on'));const ids=new Set();while(ids.size<Math.min(c.simul||1,T.length))ids.add(mode==='sequence'?k%T.length:ri(T.length));ids.forEach(i=>{T[i].classList.add('on')});k++};step();t=setInterval(step,800)}}
 /* ================= 나만의 게임 만들기 ================= */
-const BASES=[['random','랜덤'],['sequence','시퀀스'],['shuffle','셔플'],['pick','픽'],['homeaway','홈&어웨이'],['reversi','리버시'],['competition','경쟁'],['quiz','퀴즈 (문제 직접 입력)'],['order','순서 맞추기 (단어·단계)']];
+const BASES=[['random','랜덤'],['sequence','시퀀스'],['shuffle','셔플'],['pick','픽'],['homeaway','홈&어웨이'],['reversi','리버시'],['competition','경쟁'],['quiz','퀴즈 (문제 직접 입력)'],['ox','O/X 퀴즈'],['order','순서 맞추기 (단어·단계)'],['cards','짝 맞추기 (단어·뜻)'],['memory','불빛 순서 기억'],['swipe','화면 밀기·방향'],['twohand','양손 동시 터치']];
+const NOTAP=new Set(['quiz','ox','order','cards','memory','swipe','twohand']);
+const pairsText=p=>(p||[]).map(x=>x[0]+' | '+x[1]).join('\n');
+const parsePairs=t=>String(t||'').split('\n').map(l=>l.split(/[|｜]/).map(x=>x.trim())).filter(x=>x.length>=2&&x[0]&&x[1]).map(x=>[x[0],x[1]]);
+const parseOX=t=>String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.split(/[|｜]/).map(x=>x.trim());const a=/^(x|X|×|아니오|거짓)$/.test(m[1]||'')?'X':'O';return{q:m[0],a,w:[a==='O'?'X':'O'],say:''}}).filter(x=>x.q);
+const IDEAS=[
+ ['구구단 스피드 퀴즈','수학','quiz',{items:'7 × 8 = ? | 56 | 54, 48, 63\n6 × 9 = ? | 54 | 56, 45, 63\n8 × 4 = ? | 32 | 36, 28, 24\n9 × 7 = ? | 63 | 72, 56, 81\n3 × 6 = ? | 18 | 16, 21, 24',cfg:{time:30,wrong:'minus'}}],
+ ['영어 단어 듣기 퀴즈','영어','quiz',{items:'apple | 사과 | 바나나, 포도, 배\nschool | 학교 | 병원, 공원, 집\nrun | 달리다 | 먹다, 자다, 읽다\nball | 공 | 책, 의자, 연필',cfg:{listen:true,lang:'en-US',time:0}}],
+ ['단어·뜻 짝 맞추기','영어','cards',{pairs:'dog | 개\ncat | 고양이\nsun | 해\nmoon | 달\nwater | 물\nfire | 불\ntree | 나무\nbook | 책',cfg:{diff:'normal'}}],
+ ['역사 순서 맞추기','사회','order',{order:'왕조 순서: 고조선, 삼국, 고려, 조선\n하루 순서: 아침, 점심, 저녁, 밤\n농구 슛 순서: 자세 잡기, 무릎 굽히기, 손목 스냅, 팔로스루'}],
+ ['과학 O/X','과학','ox',{ox:'물은 100℃에서 끓는다 | O\n달은 스스로 빛을 낸다 | X\n식물은 광합성을 한다 | O\n소리는 진공에서도 전달된다 | X'}],
+ ['농구 규칙 O/X','체육','ox',{ox:'공을 들고 세 걸음 이상 걸으면 트래블링이다 | O\n3점 라인 밖에서 넣은 슛은 2점이다 | X\n드리블을 멈췄다가 다시 하면 더블 드리블이다 | O'}],
+ ['한글 자음 순서','국어','sequence',{cfg:{n:9,labelType:'hangul',time:0}}],
+ ['색깔만 골라 누르기','미술','pick',{cfg:{n:12,time:30}}],
+ ['두더지 스피드','체육','random',{cfg:{n:9,simul:2,activeMs:1000,time:30,color:'#ffc83d'}}],
+ ['감점 집중 챌린지','체육','random',{cfg:{n:16,time:30,wrong:'minus',color:'#ff4d5e'}}],
+ ['움직이는 과녁','체육','random',{cfg:{n:6,move:true,layout:'random',speed:'mid',time:30}}],
+ ['홈&어웨이 풋워크','체육','homeaway',{cfg:{n:9,layout:'circle',time:30}}],
+ ['동물 이모지 찾기','특수교육','random',{labels:'🐶, 🐱, 🐰, 🐻, 🐼, 🦁, 🐯, 🐸, 🐵',cfg:{n:9,labelType:'custom',time:30}}],
+ ['불빛 순서 기억','범교과','memory',{cfg:{variant:'light'}}],
+ ['방향 전환 밀기','체육','swipe',{cfg:{time:30}}],
+ ['양손 협응','체육','twohand',{cfg:{time:30}}],
+ ['모둠 릴레이','체육','random',{cfg:{n:9,time:15,play:'relay',players:4,rest:5}}],
+ ['2인 맞대결','체육','competition',{cfg:{n:6,time:30}}]];
+function ideaMaker(i){const [t,sub,base,o]=IDEAS[i];const M=toMaker({title:t,cfg:{mode:['random','sequence','shuffle','pick','homeaway','reversi','competition'].includes(base)?base:'random'}});
+  Object.assign(M,{id:null,title:t,subj:SUBJ.some(S=>S.s===sub)?sub:M.subj,base});['items','order','pairs','ox','labels'].forEach(k=>{if(o[k]!=null)M[k]=o[k]});Object.assign(M.cfg,o.cfg||{});return M}
 let MK=null,MK_PENDING=null;
 const myGames=()=>store.get('games',[]);const saveMy=l=>store.set('games',l);
 function myGame(id){const m=myGames().find(x=>x.id===id);return m?buildGame(m):null}
@@ -3413,11 +3439,16 @@ const orderText=r=>(r||[]).map(x=>(x.t?x.t+': ':'')+x.labels.join(', ')).join('\
 const parseOrder=t=>String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^([^:：]*)[:：](.*)$/);const body=m?m[2]:l;return{t:m?m[1].trim():'',labels:body.split(/[,，]/).map(x=>x.trim()).filter(Boolean)}}).filter(r=>r.labels.length>=2);
 const itemsText=it=>(it||[]).map(x=>[x.q,x.a,x.w.join(', ')].concat(x.say?[x.say]:[]).join(' | ')).join('\n');
 function toMaker(g){const c=Object.assign({},DEF,g.cfg||{});let base=c.mode,items='',order='';
-  if(g.mod==='quiz'){base='quiz';items=itemsText(c.items)}else if(c.mode==='sequence'&&c.rounds){base='order';order=orderText(c.rounds)}
+  let pairs='',mvar='light';if(g.mod==='quiz'){base='quiz';items=itemsText(c.items)}else if(g.mod==='cards'){base='cards';pairs=pairsText(c.pairs)}else if(g.mod==='memory'){base='memory';mvar=c.variant||'light'}else if(g.mod==='swipe'){base='swipe'}else if(g.mod==='twohand'){base='twohand'}else if(c.mode==='sequence'&&c.rounds){base='order';order=orderText(c.rounds)}
   const cfg=Object.assign({},c);delete cfg.items;delete cfg.rounds;delete cfg.gen;
-  return{id:g.custom?g.id:null,title:g.custom?g.title:(g.title||'나의 모션탭')+' (내 버전)',subj:g.subjOf||(g.subj||'').split(',')[0]||'체육',base,cfg,items:items||'농구에서 공을 들고 세 걸음 이상 걸으면? | 트래블링 | 더블 드리블, 파울, 차징\n3 × 7 = ? | 21 | 24, 18, 27',order:order||'시대 순서: 고조선, 삼국, 고려, 조선',labels:(c.labels||[]).join(', ')}}
+  return{id:g.custom?g.id:null,title:g.custom?g.title:(g.title||'나의 모션탭')+' (내 버전)',subj:g.subjOf||(g.subj||'').split(',')[0]||'체육',base,cfg,items:items||'농구에서 공을 들고 세 걸음 이상 걸으면? | 트래블링 | 더블 드리블, 파울, 차징\n3 × 7 = ? | 21 | 24, 18, 27',order:order||'시대 순서: 고조선, 삼국, 고려, 조선',labels:(c.labels||[]).join(', '),pairs:pairs||'사과 | apple\n학교 | school\n달리다 | run\n공 | ball\n물 | water\n책 | book',ox:'물은 100℃에서 끓는다 | O\n달은 스스로 빛을 낸다 | X',mvar}}
 function buildGame(M){const c=Object.assign({},DEF,M.cfg);let mod='tap',how='';
   if(M.base==='quiz'){mod='quiz';c.items=parseItems(M.items);c.count=0;how='문제를 보고 정답을 눌러요.'}
+  else if(M.base==='ox'){mod='quiz';c.items=parseOX(M.ox);c.count=0;how='문장을 읽고 맞으면 O, 틀리면 X를 눌러요.'}
+  else if(M.base==='cards'){mod='cards';c.pairs=parsePairs(M.pairs);how='카드를 두 장씩 뒤집어 짝을 찾아요.'}
+  else if(M.base==='memory'){mod='memory';c.variant=M.mvar||c.variant||'light';how='켜지는 순서를 기억해 그대로 눌러요. 성공할수록 길어져요.'}
+  else if(M.base==='swipe'){mod='swipe';how='화살표 방향으로 화면을 밀어요. 빨간 화살표는 반대로!'}
+  else if(M.base==='twohand'){mod='twohand';c.variant=c.variant==='fingers'?'fingers':'hands';how='양쪽에 켜진 탭을 두 손으로 동시에 눌러요.'}
   else if(M.base==='order'){c.mode='sequence';c.rounds=parseOrder(M.order);how='항목을 바른 순서대로 눌러요.'}
   else{c.mode=M.base;if(c.labelType==='custom')c.labels=String(M.labels||'').split(/[,，\n]/).map(x=>x.trim()).filter(Boolean);how=(GAMES.find(g=>g.cfg.mode===M.base&&g.cat==='modes')||{}).how||''}
   if(c.mode==='sequence'&&!c.rounds&&!c.time&&!c.seqRounds)c.seqRounds=3;
@@ -3429,6 +3460,8 @@ function vMake(){if(MK_PENDING){MK=MK_PENDING;MK_PENDING=null}else if(!MK)MK=toM
   const tog=(k,l)=>`<label class="tog"><span>${l}</span><input type="checkbox" data-k="${k}" ${c[k]?'checked':''}></label>`;
   const sec=(n,t,body,open)=>`<details ${open?'open':''}><summary><span class="n">${n}</span>${t}</summary><div class="in">${body}</div></details>`;
   view.innerHTML=`${back()}<h2>나만의 게임 만들기</h2><p class="mut">코딩 없이 차례대로 고르면 게임이 만들어져요. 바꿀 때마다 아래 미리보기에 바로 반영돼요.</p>
+  <div class="panel" style="border-color:var(--blue)"><h3 style="margin-top:0">${ico('star','style="width:22px;height:22px;vertical-align:-5px"')} 아이디어로 시작하기</h3><p class="mut small" style="margin-top:0">하나를 고르면 아래 1~12단계가 채워져요. 그다음 문제·색·시간만 바꾸면 나만의 게임이 돼요.</p>
+   <div class="ideas">${IDEAS.map(([t,sub,base],i)=>`<button type="button" class="idea" data-idea="${i}"><b>${esc(t)}</b><span>${esc(sub)} · ${esc((BASES.find(b=>b[0]===base)||['',''])[1].replace(/ \(.*\)/,''))}</span></button>`).join('')}</div></div>
   ${sec(1,'게임 이름',`<div class="field"><input type="text" data-k="title" data-root="m" value="${esc(M.title)}" maxlength="40" aria-label="게임 이름"></div>`,true)}
   ${sec(2,'활용 교과',`<div class="field"><select data-k="subj" data-root="m" aria-label="활용 교과">${SUBJ.map(S=>`<option ${S.s===M.subj?'selected':''}>${esc(S.s)}</option>`).join('')}</select></div>`)}
   ${sec(3,'기본 게임 방식',seg('base',BASES,M.base,'m')+'<p class="mut small" id="mkBaseHow"></p>',true)}
@@ -3437,7 +3470,12 @@ function vMake(){if(MK_PENDING){MK=MK_PENDING;MK_PENDING=null}else if(!MK)MK=toM
   ${sec(5,'타겟 색상과 모양',`<div class="field"><span class="lb">불빛 색상</span><div class="sw" data-k="color">${COLORS.map(x=>`<button type="button" style="--c:${x.c}" data-v="${x.c}" aria-pressed="${x.c===c.color}" aria-label="${x.n}"></button>`).join('')}</div></div><div class="field"><span class="lb">2번 플레이어 색 (경쟁·대결)</span><div class="sw" data-k="color2">${COLORS.map(x=>`<button type="button" style="--c:${x.c}" data-v="${x.c}" aria-pressed="${x.c===c.color2}" aria-label="${x.n}"></button>`).join('')}</div></div>
     <div class="field"><span class="lb">모양</span>${seg('shape',[['ci','원형'],['sq','사각형'],['st','별'],['hx','육각형']],c.shape)}</div><div class="field"><label for="mkSize">크기 <span id="mkSizeV">${Math.round(c.size*100)}%</span></label><input id="mkSize" type="range" min="0.6" max="1.3" step="0.05" value="${c.size}" data-k="size"></div>`)}
   ${sec(6,'콘텐츠 (숫자·문자·문제)',`<div id="mkCTap"><div class="field"><span class="lb">타겟에 표시할 내용</span>${seg('labelType',[['none','없음'],['num','숫자'],['alpha','알파벳'],['hangul','한글'],['custom','직접 입력']],c.labelType)}</div><div class="field"><label for="mkLabels">직접 입력 (쉼표로 구분, 이모지로 그림 표현 가능)</label><textarea id="mkLabels" data-k="labels" data-root="m" style="min-height:70px">${esc(M.labels)}</textarea></div>${tog('reverse','시퀀스: 거꾸로 순서')}</div>
-    <div id="mkCQuiz"><div class="field"><label for="mkItems">문제 입력: 한 줄에 한 문제 <b>문제 | 정답 | 오답1, 오답2, 오답3</b></label><textarea id="mkItems" data-k="items" data-root="m" style="min-height:160px">${esc(M.items)}</textarea></div>${tog('listen','문제를 글 대신 음성으로 읽어 주기 (듣기 문제)')}<div class="field"><span class="lb">읽어 주는 언어</span>${seg('lang',[['ko-KR','한국어'],['en-US','영어']],c.lang||'ko-KR')}</div><p class="mut small" id="mkItemsN"></p></div>
+    <div id="mkCQuiz"><div class="field"><label for="mkItems">문제 입력: 한 줄에 한 문제 <b>문제 | 정답 | 오답1, 오답2, 오답3</b></label><textarea id="mkItems" data-k="items" data-root="m" style="min-height:160px">${esc(M.items)}</textarea></div>${tog('listen','문제를 글 대신 음성으로 읽어 주기 (듣기 문제)')}<div class="field"><span class="lb">읽어 주는 언어</span>${seg('lang',[['ko-KR','한국어'],['en-US','영어']],c.lang||'ko-KR')}</div><p class="mut small" id="mkItemsN"></p>
+      <div class="field"><span class="lb">문제 은행에서 가져오기 (${BANK_N}문제)</span><div class="row" style="display:flex;gap:6px;flex-wrap:wrap"><select id="mkBkS" aria-label="교과" style="flex:1;min-width:120px">${BANK.map((B,i)=>`<option value="${i}">${esc(B.s)}</option>`).join('')}</select><select id="mkBkL" aria-label="수준" style="width:auto">${LV3.map((l,i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select><button class="btn sm" type="button" id="mkBkAdd">${ico('copy')}10문제 넣기</button></div><span class="mut small">넣은 뒤 마음대로 고치거나 지워도 돼요.</span></div></div>
+    <div id="mkCOX"><div class="field"><label for="mkOX">한 줄에 한 문제 <b>문장 | O</b> 또는 <b>문장 | X</b></label><textarea id="mkOX" data-k="ox" data-root="m" style="min-height:140px">${esc(M.ox)}</textarea></div><p class="mut small" id="mkOXN"></p></div>
+    <div id="mkCCards"><div class="field"><label for="mkPairs">한 줄에 한 짝 <b>앞 카드 | 짝 카드</b> (단어|뜻, 문제|답, 그림 이모지|이름 등)</label><textarea id="mkPairs" data-k="pairs" data-root="m" style="min-height:140px">${esc(M.pairs)}</textarea></div><p class="mut small" id="mkPairsN">난이도 쉬움 4짝 · 보통 6짝 · 어려움 8짝이 무작위로 나와요.</p></div>
+    <div id="mkCMem"><div class="field"><span class="lb">기억할 것</span>${seg('mvar',[['light','불빛 위치'],['color','4가지 색'],['note','도레미 소리']],M.mvar||'light','m')}</div></div>
+    <div id="mkCNone"><p class="mut small">이 방식은 따로 넣을 내용이 없어요. 7~8단계에서 시간과 난이도를 정하세요.</p></div>
     <div id="mkCOrder"><div class="field"><label for="mkOrder">한 줄에 한 문제 <b>제목: 항목1, 항목2, 항목3</b> (바른 순서로 입력하면 게임에서 섞여 나와요)</label><textarea id="mkOrder" data-k="order" data-root="m" style="min-height:140px">${esc(M.order)}</textarea></div></div>
     <p class="note">이미지 파일을 타겟에 넣는 기능은 아직 없어요. 사과(🍎)처럼 이모지를 쓰면 그림처럼 보여요. </p>`)}
   ${sec(7,'게임 규칙',`<div class="field"><span class="lb">틀렸을 때</span>${seg('wrong',[['retry','재도전 (감점 없음)'],['minus','1점 감점'],['end','바로 종료']],c.wrong)}</div><div class="field"><span class="lb">불이 켜져 있는 시간 (타겟 활성화 시간)</span>${seg('activeMs',[[0,'끝까지'],[700,'0.7초'],[1000,'1초'],[1500,'1.5초'],[2000,'2초'],[3000,'3초']],c.activeMs)}</div><div class="field"><span class="lb">다음 타겟이 켜지는 간격 (출현 간격)</span>${seg('gapMs',[[0,'바로'],[120,'0.1초'],[300,'0.3초'],[600,'0.6초'],[1000,'1초']],c.gapMs)}</div>
@@ -3449,20 +3487,22 @@ function vMake(){if(MK_PENDING){MK=MK_PENDING;MK_PENDING=null}else if(!MK)MK=toM
   ${sec(11,'게임 저장',`<p>저장하면 "나의 게임 보관함"에서 다시 실행·수정·복제·삭제할 수 있어요.</p><div class="btns"><button class="btn grn" type="button" id="mkSave">${ico('box')}${M.id?'수정 내용 저장':'보관함에 저장'}</button>${M.id?`<button class="btn" type="button" id="mkSaveNew">${ico('dup')}새 게임으로 저장</button>`:''}</div>`)}
   ${sec(12,'게임 공유',`<div class="btns"><button class="btn" type="button" id="mkCode">${ico('copy')}게임 코드 복사</button><a class="btn" href="#box">${ico('share')}QR·가져오기는 보관함에서</a></div><p class="mut small">게임 코드를 다른 선생님에게 보내면, 그 선생님은 보관함의 "가져오기"에 붙여 넣어 같은 게임을 실행할 수 있어요.</p>`)}`;
   const upd=()=>{const g=buildGame(M);const b=M.base;$('#mkBaseHow').textContent=g.how||'';
-    $('#mkT').hidden=b==='quiz'||b==='order';$('#mkTnote').hidden=!(b==='quiz'||b==='order');$('#mkCTap').hidden=b==='quiz'||b==='order';$('#mkCQuiz').hidden=b!=='quiz';$('#mkCOrder').hidden=b!=='order';
-    if(b==='quiz')$('#mkItemsN').textContent=`인식된 문제 ${g.cfg.items.length}개`;
+    $('#mkT').hidden=NOTAP.has(b);$('#mkTnote').hidden=!NOTAP.has(b);$('#mkCTap').hidden=NOTAP.has(b);$('#mkCQuiz').hidden=b!=='quiz';$('#mkCOrder').hidden=b!=='order';$('#mkCOX').hidden=b!=='ox';$('#mkCCards').hidden=b!=='cards';$('#mkCMem').hidden=b!=='memory';$('#mkCNone').hidden=!(b==='swipe'||b==='twohand');
+    if(b==='quiz')$('#mkItemsN').textContent=`인식된 문제 ${g.cfg.items.length}개`;if(b==='ox')$('#mkOXN').textContent=`인식된 문제 ${g.cfg.items.length}개`;if(b==='cards')$('#mkPairsN').textContent=`인식된 짝 ${g.cfg.pairs.length}개 · 쉬움 4짝, 보통 6짝, 어려움 8짝이 무작위로 나와요.`;
     const mini=$('#mkMini');if(mini)miniPreview(mini,g,true)};
   let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(upd,150)};
   view.addEventListener('click',mkClick);view.addEventListener('input',mkInput);onLeave(()=>{view.removeEventListener('click',mkClick);view.removeEventListener('input',mkInput)});
   function mkClick(e){const b=e.target.closest('[data-k] > button');if(b){const p=b.parentElement,k=p.dataset.k;let v=b.dataset.v;if(/^-?\d+(\.\d+)?$/.test(v))v=+v;if(p.dataset.root==='m')M[k]=v;else c[k]=v;$$('button',p).forEach(x=>x.setAttribute('aria-pressed',x===b));
       if(k==='play'&&v==='versus'&&M.base==='random')toast('2인 대결: 화면이 반으로 나뉘어요');upd();return}
+    const idea=e.target.closest('[data-idea]');if(idea){MK_PENDING=ideaMaker(+idea.dataset.idea);route();toast(`"${IDEAS[+idea.dataset.idea][0]}"로 채웠어요. 아래에서 바꿔 보세요`);return}
+    if(e.target.closest('#mkBkAdd')){const B=BANK[+$('#mkBkS').value],L=+$('#mkBkL').value;const q=B&&B.q[L];if(!q||!q.length){toast('이 수준에는 문제가 없어요');return}const arr=(typeof q==='string'?parseItems(q):q).slice();const pick=shuf(arr).slice(0,10);const ta=$('#mkItems');M.items=(ta.value.trim()?ta.value.trim()+'\n':'')+itemsText(pick);ta.value=M.items;upd();toast(`${B.s} ${LV3[L]} ${pick.length}문제를 넣었어요`);return}
     if(e.target.closest('#mkTest')){const g=buildGame(M);if(!validGame(g))return;GI[g.id]=g;audio();runGame(g)}
     else if(e.target.closest('#mkSave')||e.target.closest('#mkSaveNew')){const g=buildGame(M);if(!validGame(g))return;const l=myGames();const asNew=!!e.target.closest('#mkSaveNew');if(!M.id||asNew){M.id='my-'+Date.now().toString(36);M.t=Date.now();l.push(JSON.parse(JSON.stringify(M)))}else{const i=l.findIndex(x=>x.id===M.id);if(i>=0)l[i]=JSON.parse(JSON.stringify(M));else l.push(JSON.parse(JSON.stringify(M)))}saveMy(l);toast(store.persist?'보관함에 저장했어요':'저장했어요 (이 화면에서는 접속 중에만 유지)');vMake()}
     else if(e.target.closest('#mkCode'))copy(encodeGame(M))}
   function mkInput(e){const el=e.target.closest('[data-k]');if(!el||el.tagName==='DIV')return;const k=el.dataset.k;let v=el.type==='checkbox'?el.checked:el.type==='number'||el.type==='range'?+el.value:el.value;if(el.dataset.root==='m')M[k]=v;else c[k]=v;if(k==='size')$('#mkSizeV').textContent=Math.round(v*100)+'%';later()}
   $$('.sw[data-k] button').forEach(b=>b.onclick=()=>{const k=b.parentElement.dataset.k;c[k]=b.dataset.v;$$('button',b.parentElement).forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
   requestAnimationFrame(upd)}
-function validGame(g){if(g.mod==='quiz'&&!g.cfg.items.length){toast('문제를 한 개 이상 "문제 | 정답 | 오답" 형식으로 입력하세요');return false}if(g.cfg.mode==='sequence'&&g.cfg.rounds&&!g.cfg.rounds.length){toast('순서 문제를 "제목: 항목1, 항목2" 형식으로 입력하세요');return false}return true}
+function validGame(g){if(g.mod==='cards'&&g.cfg.pairs.length<4){toast('짝을 4개 이상 "앞 | 뒤" 형식으로 입력하세요');return false}if(g.mod==='quiz'&&!g.cfg.items.length){toast('문제를 한 개 이상 "문제 | 정답 | 오답" 형식으로 입력하세요');return false}if(g.cfg.mode==='sequence'&&g.cfg.rounds&&!g.cfg.rounds.length){toast('순서 문제를 "제목: 항목1, 항목2" 형식으로 입력하세요');return false}return true}
 const encodeGame=M=>'MTS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({},M,{id:null})))));
 function decodeGame(t){t=String(t||'').trim();const m=t.match(/MTS1:([A-Za-z0-9+/=]+)/);if(!m){try{const j=JSON.parse(t);return Array.isArray(j)?j:[j]}catch(e){return null}}try{return[JSON.parse(decodeURIComponent(escape(atob(m[1]))))]}catch(e){return null}}
 /* ================= 보관함 ================= */
@@ -3505,7 +3545,7 @@ function vRecords(sel){const R=getRecs(),keys=Object.keys(R).filter(k=>R[k].leng
 /* ================= 실시간 대결 (여러 휴대폰) ================= */
 const LIVE_EX=new Set(['r-test','r-traffic','h-lr','s-sound','m-rev','m-comp','s-piano','s-xylo']);
 function liveGroups(){const gs=Object.entries(CATS).filter(([k])=>k!=='versus').map(([k,c])=>[c.t,GAMES.filter(g=>g.cat===k&&!LIVE_EX.has(g.id)&&!isHid(g.id)).map(g=>g.id)]);
-  const bank=Object.keys(GI).filter(k=>/^bank-\d+-\d$/.test(k)&&!isHid(k)&&GI[k].cfg&&GI[k].cfg.items&&GI[k].cfg.items.length);if(bank.length)gs.push(['교과 퀴즈 (교과·수준별)',bank]);return gs.filter(g=>g[1].length)}
+  const bank=Object.keys(GI).filter(k=>/^bank-\d+-\d$/.test(k)&&!isHid(k)&&GI[k].cfg&&GI[k].cfg.items&&GI[k].cfg.items.length);if(bank.length)gs.push(['교과 퀴즈 (교과·수준별)',bank]);const my=myGames().filter(M=>!['reversi','competition'].includes(M.base)&&!(M.cfg&&['versus','relay'].includes(M.cfg.play))).map(M=>{try{const g=buildGame(M);g.id='my:'+M.id;GI[g.id]=g;return g.id}catch(e){return null}}).filter(Boolean);if(my.length)gs.unshift(['⭐ 내가 만든 게임',my]);return gs.filter(g=>g[1].length)}
 const liveOk=id=>!!GI[id]&&!LIVE_EX.has(id)&&GI[id].cat!=='versus';
 const LV={rm:null,role:null,code:'',name:'',rd:0,gid:'m-random',time:30,diff:'normal',phase:'lobby',heard:0,offs:[],myRd:0,hb:null,lastPres:0,presT:null,final:null,api:null};
 let liveP=null;
@@ -3560,7 +3600,7 @@ function lvEntry(api){const box=$('#lvBox');if(!box)return;
 async function lvCreate(){const b=$('#lvMake');if(b){b.disabled=true;b.textContent='방을 만드는 중…'}
   await liveLeave();const code=lvCode();try{LV.rm=await LV.api.room.join('mt-'+code)}catch(e){toast('방을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요');lvEntry(LV.api);return}
   Object.assign(LV,{role:'h',code,rd:0,phase:'lobby',final:null,keep:{}});lvPres({role:'h'},true);
-  const send=k=>LV.rm&&LV.rm.emit('battle',{k,code:LV.code,rd:LV.rd,gid:LV.gid,time:LV.time,diff:LV.diff,phase:LV.phase,el:LV.startAt?Math.round((Date.now()-LV.startAt)/100)/10:0}).catch(()=>{});
+  const send=k=>LV.rm&&LV.rm.emit('battle',{k,my:String(LV.gid).startsWith('my:')?myGames().find(M=>'my:'+M.id===LV.gid)||null:null,code:LV.code,rd:LV.rd,gid:LV.gid,time:LV.time,diff:LV.diff,phase:LV.phase,el:LV.startAt?Math.round((Date.now()-LV.startAt)/100)/10:0}).catch(()=>{});
   LV.send=send;
   LV.offs.push(LV.rm.onPeers(ch=>{if(ch.joined.length)send('state');lvHostDraw()},()=>{}));
   LV.offs.push(LV.rm.on('res',m=>{const d=m.data;if(!d||typeof d!=='object'||d.rd!==LV.rd||!d.nm)return;const nm=String(d.nm).slice(0,20);LV.keep[nm]={peer:'r-'+nm,me:false,nm,st:d.st==='quit'?'quit':'done',sc:typeof d.sc==='number'?d.sc:null,hit:d.hit|0,fail:d.fail|0,acc:d.acc??null,avg:d.avg??null};lvHostDraw()},()=>{}));
@@ -3593,7 +3633,7 @@ async function lvJoin(code,name){const b=$('#lvJoin');if(b){b.disabled=true;b.te
   await liveLeave();try{LV.rm=await LV.api.room.join('mt-'+code)}catch(e){const er=$('#lvErr');if(er)er.textContent='방에 들어가지 못했어요. 번호를 확인하고 다시 눌러 주세요';if(b){b.disabled=false;b.innerHTML=ico('play')+'들어가기'}return}
   Object.assign(LV,{role:'s',code,name,rd:0,myRd:0,heard:0,phase:'lobby'});
   lvPres({role:'s',nm:name,st:'wait',rd:0,sc:null},true);
-  LV.offs.push(LV.rm.on('battle',m=>{const d=m.data;if(!d||typeof d!=='object')return;LV.heard=Date.now();LV.rd=d.rd|0;LV.gid=liveOk(d.gid)?d.gid:'m-random';LV.time=+d.time||30;LV.phase=d.phase||'lobby';
+  LV.offs.push(LV.rm.on('battle',m=>{const d=m.data;if(!d||typeof d!=='object')return;LV.heard=Date.now();if(d.my&&typeof d.my==='object'&&String(d.gid).startsWith('my:')&&!GI[d.gid])try{const g=buildGame(d.my);g.id=d.gid;g.title=String(d.my.title||'선생님 게임').slice(0,40);GI[d.gid]=g}catch(e){}LV.rd=d.rd|0;LV.gid=liveOk(d.gid)?d.gid:'m-random';LV.time=+d.time||30;LV.phase=d.phase||'lobby';
     if(d.k==='start'||(d.k==='state'&&d.phase==='play'&&d.rd>LV.myRd&&+d.el<4))lvStart(d);else if(d.k==='stop')lvStop(d);lvStuDraw()},()=>{}));
   LV.offs.push(LV.rm.onPeers(()=>lvStuDraw(),()=>{}));
   LV.offs.push(LV.rm.onConnection(c=>{const d=$('#lvConn');if(d)d.textContent=c?'':'연결 끊김 · 다시 연결 중'},()=>{}));
@@ -3820,7 +3860,7 @@ function adHome(){const L=getSets();
   ${L.length?`<div class="grid">${L.map((S,i)=>`<button class="card" type="button" data-set="${i}" style="--c:var(--green)"><div class="ic">${ico('modes')}</div><div><b>${esc(setTitle(S))}</b><span>${S.slots.map(x=>esc(slotGame(x.g).title)).join(' → ')}</span><div class="tags"><i class="tag">${encodeSet(S)}</i></div></div></button>`).join('')}</div>`:'<p class="note">아직 만든 세트가 없어요. 위의 "빠르게 시작하기"를 누르면 바로 만들 수 있어요.</p>'}
   <div class="panel" id="adCodeBox"><h3 style="margin-top:0">세트 코드로 열기 · 순위 집계</h3><p class="mut small">다른 기기에서 만든 세트도 코드를 넣으면 열려요. 연 다음 학생 결과 코드를 붙여 넣어 순위를 내요.</p><input type="text" id="adCode" placeholder="MT..-....-....-....-...." autocomplete="off"><div class="btns" style="margin-top:8px"><button class="btn sm pri" type="button" id="adLoad">열기</button></div></div>
   <h3 class="adh3">전체 관리</h3>
-  <div class="grid">${[['live','실시간 대결 방 만들기','학생은 각자 휴대폰으로 방 번호 입력','play','var(--red)'],['a-bank','교과 문제 관리',`12교과 × 3수준 · ${BANK_N}문제`,'book','var(--green)'],['a-vid','영상 · 이론 관리',`영상 ${VID_N}개 · 이론 ${THEORY.length}개`,'brain','var(--purple)'],['a-sport','체육 종목 관리',`종목별 이론 · 영상 ${SPORT_VN()}개`,'body','var(--blue)'],['a-games','게임 관리',`학생에게 보일 게임과 메뉴 고르기`,'modes','var(--pink)'],['a-share','배포 · 설정',`다른 선생님에게 나눠 주기`,'share','var(--amber)']].map(([k,t,d,ic,c])=>`<button class="card" type="button" data-go="${k}" style="--c:${c}"><div class="ic">${ico(ic)}</div><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>
+  <div class="grid">${[['live','실시간 대결 방 만들기','학생은 각자 휴대폰으로 방 번호 입력','play','var(--red)'],['make','나만의 게임 만들기','아이디어 18개 · 퀴즈·O/X·짝 맞추기·순서 등 12가지 방식','make','var(--green)'],['a-bank','교과 문제 관리',`12교과 × 3수준 · ${BANK_N}문제`,'book','var(--green)'],['a-vid','영상 · 이론 관리',`영상 ${VID_N}개 · 이론 ${THEORY.length}개`,'brain','var(--purple)'],['a-sport','체육 종목 관리',`종목별 이론 · 영상 ${SPORT_VN()}개`,'body','var(--blue)'],['a-games','게임 관리',`학생에게 보일 게임과 메뉴 고르기`,'modes','var(--pink)'],['a-share','배포 · 설정',`다른 선생님에게 나눠 주기`,'share','var(--amber)']].map(([k,t,d,ic,c])=>`<button class="card" type="button" data-go="${k}" style="--c:${c}"><div class="ic">${ico(ic)}</div><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>
   ${store.persist?'':'<p class="note warn">이 화면에서는 기기 저장이 막혀 있어 세트가 접속 중에만 남아요. 세트 코드를 복사해 두면 언제든 다시 열 수 있어요.</p>'}`;
   $('#adNew').onclick=()=>adEdit({name:'',slots:PRESETS[0][1].map(g=>({g,d:'normal'})),time:30},-1);
   $$('[data-pre]',view).forEach(b=>b.onclick=()=>{const P=PRESETS[+b.dataset.pre];adEdit({name:P[0],slots:P[1].map(g=>({g,d:'normal'})),time:30},-1)});
