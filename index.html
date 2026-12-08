@@ -168,7 +168,8 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .tgt.done{opacity:.28}
 .tgt.bad>i{animation:sh .3s}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.tgt.hit>i{animation:pop .22s}
+.tgt.hit>i{animation:tpress .22s}
+@keyframes tpress{40%{transform:translateY(4px) scale(.96)}}
 @keyframes pop{50%{transform:scale(1.12)}}
 .half{position:absolute;left:0;right:0}
 .half.p1{top:50%;bottom:0;border-top:2px dashed #2a3a70}
@@ -249,8 +250,8 @@ td.r,th.r{text-align:right;white-space:nowrap}
 #intro .iword{text-align:center;position:relative;z-index:2;padding:0 12px}
 #intro .iword small{display:block;color:#8ea0c8;font-weight:700;letter-spacing:.1em}
 #intro .iword b{display:inline-block;font-size:clamp(36px,min(12vw,8.5vh),84px);font-weight:800;line-height:1.15;background:linear-gradient(90deg,#2ee6ff,#a46bff,#39ff88);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #2ee6ff66)}
-#intro .iword b.pop{animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
-@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.8);letter-spacing:.3em}to{opacity:1;transform:none;letter-spacing:0}}
+#intro .iword b.pop{animation:ipop .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes ipop{from{opacity:0;transform:translateY(16px) scale(.8);letter-spacing:.3em}to{opacity:1;transform:none;letter-spacing:0}}
 #intro .ichips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
 #intro .ichips i{font-style:normal;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid #ffffff26;color:#8ea0c8;transition:.3s}
 #intro .ichips i.on{color:#04121d;background:#2ee6ff;border-color:#2ee6ff;box-shadow:0 0 14px #2ee6ff}
@@ -337,6 +338,14 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .vth.ok .vph{display:none}
 .ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.idea{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line,rgba(120,150,255,.25));background:var(--sf2,rgba(255,255,255,.04));color:inherit;font:inherit;cursor:pointer}.idea:hover,.idea:focus-visible{border-color:var(--blue)}.idea b{font-size:.95rem}.idea span{font-size:.78rem;color:var(--mut)}
 #intro .imus{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:5;padding:8px 14px;border-radius:999px;border:1px solid #2ee6ff66;background:#2ee6ff18;color:#dff8ff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}#intro .imus[aria-pressed=true]{background:#2ee6ff;color:#04141c;box-shadow:0 0 18px #2ee6ff88}
+/* 3D 모션탭 패드 */
+.tgt>i{border:0;background:radial-gradient(circle at 50% 30%,#2a3a72 0,#141f48 45%,#0a1230 100%);box-shadow:0 6px 0 #04070f,0 12px 16px rgba(0,0,0,.55),inset 0 0 0 4px #33427a,inset 0 0 0 8px #0b1128,inset 0 -8px 12px rgba(0,0,0,.55),inset 0 6px 10px rgba(255,255,255,.10);transition:transform .08s,box-shadow .08s}
+.tgt>i::after{content:"";position:absolute;left:24%;right:24%;top:12%;height:30%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,0));pointer-events:none}
+.tgt.sq>i::after{border-radius:30%}
+.tgt.on>i{border:0;background:radial-gradient(circle at 50% 32%,#fff 0,var(--c) 34%,color-mix(in srgb,var(--c) 50%,#000) 100%);box-shadow:0 6px 0 color-mix(in srgb,var(--c) 35%,#000),0 12px 22px color-mix(in srgb,var(--c) 45%,transparent),inset 0 0 0 4px color-mix(in srgb,var(--c) 70%,#fff),inset 0 0 0 8px color-mix(in srgb,var(--c) 40%,#000),inset 0 -8px 14px rgba(0,0,0,.35),inset 0 0 22px rgba(255,255,255,.35)}
+.tgt:active>i,.tgt.hit>i{transform:translateY(4px);box-shadow:0 2px 0 #04070f,0 5px 8px rgba(0,0,0,.5),inset 0 0 0 4px #33427a,inset 0 0 0 8px #0b1128,inset 0 -4px 8px rgba(0,0,0,.5)}
+.tgt.on:active>i{box-shadow:0 2px 0 color-mix(in srgb,var(--c) 35%,#000),0 4px 14px color-mix(in srgb,var(--c) 45%,transparent),inset 0 0 0 4px color-mix(in srgb,var(--c) 70%,#fff),inset 0 0 0 8px color-mix(in srgb,var(--c) 40%,#000),inset 0 0 22px rgba(255,255,255,.35)}
+.tgt>b{z-index:1}
 </style>
 </head>
 <body>
