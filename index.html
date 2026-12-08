@@ -336,6 +336,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .vpl{position:absolute;z-index:2;right:10px;top:10px;width:38px;height:28px;border-radius:8px;background:#ff2a2a;color:#fff;display:grid;place-items:center;font-size:13px;box-shadow:0 4px 12px #0006}
 .vth.ok .vph{display:none}
 .ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.idea{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line,rgba(120,150,255,.25));background:var(--sf2,rgba(255,255,255,.04));color:inherit;font:inherit;cursor:pointer}.idea:hover,.idea:focus-visible{border-color:var(--blue)}.idea b{font-size:.95rem}.idea span{font-size:.78rem;color:var(--mut)}
+#intro .imus{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:5;padding:8px 14px;border-radius:999px;border:1px solid #2ee6ff66;background:#2ee6ff18;color:#dff8ff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}#intro .imus[aria-pressed=true]{background:#2ee6ff;color:#04141c;box-shadow:0 0 18px #2ee6ff88}
 </style>
 </head>
 <body>
@@ -2751,7 +2752,7 @@ function vib(ms){if(!prefs.vib)return false;try{if(canVib()&&navigator.vibrate(m
 const canTTS=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
 function speak(text,lang='ko-KR'){if(!canTTS())return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=lang.startsWith('en')?.85:1;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.replace('_','-').startsWith(lang.slice(0,2)));if(v)u.voice=v;speechSynthesis.speak(u);return true}catch(e){return false}}
 /* 배경음악: 짧은 루프를 Web Audio로 합성 */
-let bgmT=null;function bgm(on){clearInterval(bgmT);bgmT=null;if(!on)return;let i=0;const seq=[130.8,164.8,196,164.8,146.8,174.6,220,174.6];bgmT=setInterval(()=>{tone(seq[i%8],'triangle',.22,.07);if(i%2===0)tone(65.4,'sine',.15,.1);i++},260)}
+function bgm(on){try{if(on&&prefs.sfx)musStart('game');else if(MUS.style==='game')musStop(.4)}catch(e){}}
 /* ================= 테마·환경설정 ================= */
 function applyPrefs(){const r=document.documentElement;r.classList.toggle('ui-light',prefs.theme==='light');r.classList.toggle('ui-dark',prefs.theme==='dark');r.classList.toggle('noanim',!prefs.anim);
  $('#bSfx').innerHTML=ico(prefs.sfx?'sound':'mute');$('#bSfx').setAttribute('aria-pressed',prefs.sfx);
@@ -2765,7 +2766,7 @@ const reduceMotion=()=>!prefs.anim||matchMedia('(prefers-reduced-motion: reduce)
 const COLORS=[{n:'파랑',c:'#2ee6ff',s:'●'},{n:'초록',c:'#39ff88',s:'▲'},{n:'보라',c:'#a46bff',s:'■'},{n:'분홍',c:'#ff4fa3',s:'◆'},{n:'노랑',c:'#ffc83d',s:'★'},{n:'빨강',c:'#ff4d5e',s:'✚'},{n:'주황',c:'#ff8a3d',s:'⬢'},{n:'흰색',c:'#f2f6ff',s:'○'}];
 const colorName=c=>(COLORS.find(x=>x.c===c)||{n:'선택한 색'}).n;
 const colorSym=c=>(COLORS.find(x=>x.c===c)||{s:'●'}).s;
-const DEF={mode:'random',n:9,shape:'ci',color:'#2ee6ff',color2:'#ff4fa3',size:1,layout:'grid',move:false,mdir:'free',speed:'mid',simul:1,labelType:'none',labels:[],time:30,goal:0,activeMs:0,gapMs:120,sets:1,rest:5,diff:'normal',wrong:'retry',play:'solo',players:2,sfxOk:true,sfxBad:true,bgm:false,vib:true,led:true,fx:true,praise:['좋아요!','완벽해요!','최고예요!'],levelUp:false,reverse:false};
+const DEF={mode:'random',n:9,shape:'ci',color:'#2ee6ff',color2:'#ff4fa3',size:1,layout:'grid',move:false,mdir:'free',speed:'mid',simul:1,labelType:'none',labels:[],time:30,goal:0,activeMs:0,gapMs:120,sets:1,rest:5,diff:'normal',wrong:'retry',play:'solo',players:2,sfxOk:true,sfxBad:true,bgm:true,vib:true,led:true,fx:true,praise:['좋아요!','완벽해요!','최고예요!'],levelUp:false,reverse:false};
 const HANGUL='ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'.split('').concat('가나다라마바사아자차카'.split(''));
 function labelsFor(c,n){const t=c.labelType;
   if(t==='num')return Array.from({length:n},(_,i)=>String(i+1));
@@ -2841,6 +2842,7 @@ const ctx={
   get paused(){return P.paused||!P.started}
 };
 function info(t){$('#pInfo').textContent=t||''}
+function gameMusic(g,c){if(!c||c.free||c.bgm===false)return false;const m=g&&g.mod;if(m==='piano'||m==='rhythm')return false;if(c.listen||c.variant==='sound'||c.variant==='note')return false;return true}
 function scoreVal(){const s=P.stats;return P.cfg.wrong==='minus'?s.hit-s.fail:s.hit}
 function updScore(){$('#pScore').textContent=P.scoreText!=null?P.scoreText:scoreVal();if(P.cfg&&P.cfg.battle&&window.liveTick)liveTick()}
 function countdown(fn,label){let n=3;const tok=P.tok;ov.innerHTML=`<div><div style="color:#8ea0c8;font-weight:700;font-size:20px">${esc(label||'준비')}</div><div class="big">3</div></div>`;ov.classList.add('on');SFX.tick();
@@ -2848,7 +2850,7 @@ function countdown(fn,label){let n=3;const tok=P.tok;ov.innerHTML=`<div><div sty
 function startSet(){const c=P.cfg;P.started=true;P.setStart=ctx.now();if(!P.t0)P.t0=P.setStart;
   $$('.tgt,.half,.hscore,.key,.joy,.qbox,.mx',board).forEach(e=>e.remove());board.classList.remove('land');
   if(c.play==='relay')info(`${P.set}번 주자 차례`);
-  P.mod=(MOD[P.g.mod||'tap'])(ctx)||{};bgm(c.bgm&&!c.free)}
+  P.mod=(MOD[P.g.mod||'tap'])(ctx)||{};bgm(gameMusic(P.g,c))}
 function loop(){if(!P.on){P.loop=false;return}requestAnimationFrame(loop);
   if(P.paused||!P.started||P.ended)return;const now=ctx.now(),c=P.cfg;
   const due=P.timers.filter(t=>t.at<=now);if(due.length){P.timers=P.timers.filter(t=>t.at>now);due.forEach(t=>{if(t.set===P.set)t.fn()})}
@@ -2866,7 +2868,7 @@ function setEnd(){const c=P.cfg;if(P.set<c.sets){P.mod&&P.mod.stop&&P.mod.stop()
   else finish('시간 종료')}
 function pauseGame(){if(!P.on||P.ended||P.cfg.free)return;if(!P.paused){P.paused=true;P.pauseAt=performance.now();bgm(false);P.mod&&P.mod.pause&&P.mod.pause(true);
   ov.innerHTML=`<div><div style="font-size:30px;font-weight:800;margin-bottom:14px">일시정지</div><div class="btns" style="justify-content:center;flex-direction:column;gap:10px;min-width:220px"><button class="btn pri" data-a="resume">${ico('play')}계속하기</button><button class="btn" data-a="restart">${ico('redo')}처음부터 다시</button><button class="btn" data-a="quit">${ico('x')}종료하고 결과 보기</button><button class="btn" data-a="exit">${ico('back')}나가기</button></div></div>`;ov.classList.add('on')}}
-function resume(){if(!P.paused)return;P.pausedTotal+=performance.now()-P.pauseAt;P.paused=false;ov.classList.remove('on');bgm(P.cfg.bgm);P.mod&&P.mod.pause&&P.mod.pause(false)}
+function resume(){if(!P.paused)return;P.pausedTotal+=performance.now()-P.pauseAt;P.paused=false;ov.classList.remove('on');bgm(gameMusic(P.g,P.cfg));P.mod&&P.mod.pause&&P.mod.pause(false)}
 ov.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
   if(k==='resume')resume();else if(k==='restart'){const g=P.g,c=P.over;runGame(g,c)}else if(k==='quit'){resume();finish('중간 종료')}else if(k==='exit')endGame()});
 $('#pPause').onclick=()=>P.paused?resume():pauseGame();
@@ -3823,11 +3825,13 @@ function showIntro(){if($('#intro'))return;const d=document.createElement('div')
   ${row(0)}
   <div class="iword"><small>모션탭으로 기르는 힘</small><b id="iw">집중력</b><div class="ichips">${ABW.slice(0,8).map(w=>`<i>${w}</i>`).join('')}</div></div>
   ${row(1)}
-  <button class="btn pri ienter" type="button" id="iGo">${ico('play')}들어가기</button>`;
+  <button class="btn pri ienter" type="button" id="iGo">${ico('play')}들어가기</button><button class="imus" type="button" id="iMus" aria-pressed="false">🔈 음악 켜기</button>`;
   document.body.appendChild(d);document.body.style.overflow='hidden';let k=0;const w=$('#iw',d),chips=$$('.ichips i',d);
   const tick=()=>{k=(k+1)%ABW.length;w.classList.remove('pop');void w.offsetWidth;w.textContent=ABW[k];w.classList.add('pop');chips.forEach(c=>c.classList.toggle('on',c.textContent===ABW[k]))};
   chips[0].classList.add('on');w.classList.add('pop');const it=setInterval(tick,1400);
-  $('#iGo',d).onclick=()=>{audio();clearInterval(it);d.classList.add('out');document.body.style.overflow='';setTimeout(()=>d.remove(),450);try{SFX.go()}catch(e){}}}
+  $('#iMus',d).onclick=e=>{e.stopPropagation();MUS.on?musStop():musStart()};
+  d.addEventListener('pointerdown',e=>{if(!MUS.on&&!MUS.touched&&!e.target.closest('#iMus,#iGo')&&prefs.sfx!==false){MUS.touched=1;musStart()}});
+  $('#iGo',d).onclick=()=>{musStop(1);audio();clearInterval(it);d.classList.add('out');document.body.style.overflow='';setTimeout(()=>d.remove(),450);try{SFX.go()}catch(e){}}}
 
 /* ================= 교과 게임센터 ================= */
 const CENTER=[['체육',0,['체육'],'var(--green)','body'],['국어',1,['국어'],'var(--blue)','book'],['영어',2,['영어'],'var(--purple)','speak'],['수학',3,['수학'],'var(--amber)','brain'],['과학',4,['과학'],'var(--blue)','tilt'],
@@ -4234,6 +4238,54 @@ async function sbRoomApi(cfg){const lib=await sbLoad();const k=cfg.url+'|'+cfg.k
       else if(!closed&&(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')){fire(H.conn,false);if(!ok){clearTimeout(t);closed=true;rej(new Error(st))}}})})}}
 /* 관리자: 연결 시험 */
 async function sbTest(cfg){const api=await sbRoomApi(cfg);const rm=await api.join('test-'+Math.random().toString(36).slice(2,6));await rm.leave();return true}
+/* ================= 인트로 배경 음악 (직접 합성, 저작권 없음) ================= */
+const MUS={on:false,style:'sport',timer:null,next:0,step:0,out:null,noise:null,dly:null};
+const mf=m=>440*Math.pow(2,(m-69)/12);
+const MUS_ST={
+ sport:{bpm:118,ch:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]},
+ game:{bpm:140,vol:.38,ch:[[52,55,59],[48,52,55],[50,54,57],[47,50,54]]},
+ ambient:{bpm:76,ch:[[57,64,67],[53,60,64],[50,57,62],[52,59,64]]},
+ arcade:{bpm:138,ch:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],mel:[76,74,72,74,76,76,76,-1,74,74,74,-1,76,79,79,-1, 72,72,74,76,77,76,74,72,69,72,76,-1,74,72,71,-1]}
+};
+function musInit(){if(!AC)audio();if(!AC)return false;if(MUS.out)return true;
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(AC.destination);
+  MUS.out=AC.createGain();MUS.out.gain.value=0;MUS.out.connect(comp);
+  const d=AC.createDelay(1);d.delayTime.value=60/MUS_ST.sport.bpm*.75;const fb=AC.createGain();fb.gain.value=.32;const wet=AC.createGain();wet.gain.value=.35;d.connect(fb);fb.connect(d);d.connect(wet);wet.connect(MUS.out);MUS.dly=d;
+  const len=AC.sampleRate;const b=AC.createBuffer(1,len,AC.sampleRate);const a=b.getChannelData(0);for(let i=0;i<len;i++)a[i]=Math.random()*2-1;MUS.noise=b;return true}
+function mEnv(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
+function mOsc(type,f,t,dur,peak,{cut=0,q=1,fx=false,det=0,a=.005}={}){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(det)o.detune.value=det;let n=o;
+  if(cut){const fl=AC.createBiquadFilter();fl.type='lowpass';fl.Q.value=q;fl.frequency.setValueAtTime(cut*2.2,t);fl.frequency.exponentialRampToValueAtTime(cut*.5,t+dur);o.connect(fl);n=fl}
+  n.connect(g);g.connect(MUS.out);if(fx)g.connect(MUS.dly);mEnv(g,t,a,peak,dur);o.start(t);o.stop(t+a+dur+.05)}
+function mNoise(t,dur,peak,type,f){const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=MUS.noise;fl.type=type;fl.frequency.value=f;s.connect(fl);fl.connect(g);g.connect(MUS.out);mEnv(g,t,.002,peak,dur);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+function mKick(t,v=.9){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);o.connect(g);g.connect(MUS.out);mEnv(g,t,.003,v,.32);o.start(t);o.stop(t+.4)}
+function musStep(s,t){const S=MUS_ST[MUS.style],bar=Math.floor(s/16)%4,st=s%16,ch=S.ch[bar],sp=60/S.bpm/4;
+  if(MUS.style==='sport'||MUS.style==='game'){const G=MUS.style==='game';
+    if(st%4===0)mKick(t);
+    if(st===4||st===12)mNoise(t,.16,.32,'bandpass',1900);
+    if(st%2===0)mNoise(t,st%4===2?.09:.03,st%4===2?.11:.06,'highpass',7500);
+    if(G?st%4!==0:st%2===0)mOsc('sawtooth',mf(ch[0]-24+(G&&st%8===6?12:0)),t,sp*(G?.9:1.6),st%4===2?.26:.16,{cut:G?700:520,q:6});
+    if(G&&st%4===2)mNoise(t,.12,.1,'highpass',6000);
+    const arp=[0,1,2,1,2,0,1,2];mOsc('square',mf(ch[arp[st%8]]+12),t,sp*.9,.045,{cut:2600,q:3,fx:true});
+    if(st===0)[0,1,2].forEach(i=>mOsc('sawtooth',mf(ch[i]),t,sp*15,.035,{cut:900,det:(i-1)*9,a:.25}));
+    if(st===14&&bar===3)mNoise(t,.35,.08,'highpass',3000);
+  }else if(MUS.style==='ambient'){
+    if(st===0)[0,1,2].forEach(i=>{mOsc('sawtooth',mf(ch[i]-12),t,sp*16,.05,{cut:700,det:(i-1)*12,a:1.2});mOsc('sine',mf(ch[i]),t,sp*16,.04,{a:1.4})});
+    if(st%4===0)mOsc('sine',mf(ch[(st/4+bar)%3]+12),t,sp*3,.06,{fx:true});
+    if(st===6||st===13&&bar%2)mOsc('sine',mf(ch[2]+24+(bar%2?2:0)),t,.18,.035,{fx:true});
+    if(st===8)mNoise(t,.5,.025,'bandpass',4200);
+  }else{
+    if(st%4===0)mNoise(t,.05,.3,'lowpass',400),mKick(t,.55);
+    if(st===4||st===12)mNoise(t,.1,.2,'bandpass',2500);
+    if(st%2===0)mOsc('triangle',mf(ch[0]-12+(st%4?12:0)),t,sp*1.5,.22);
+    const m=S.mel[(s%32)];if(m>0&&st%2===0)mOsc('square',mf(m),t,sp*1.7,.07,{fx:true});
+    if(st%2===1)mOsc('square',mf(ch[(st>>1)%3]+12),t,sp*.6,.025);
+  }}
+function musTick(){if(!MUS.on||!AC)return;const sp=60/MUS_ST[MUS.style].bpm/4;while(MUS.next<AC.currentTime+.15){musStep(MUS.step,MUS.next);MUS.step++;MUS.next+=sp}}
+function musStart(style){if(MUS.on&&style&&style!==MUS.style){MUS.on=false;clearInterval(MUS.timer)}if(style)MUS.style=style;if(MUS.on)return;if(!musInit())return;audio();MUS.on=true;MUS.step=0;MUS.next=AC.currentTime+.08;
+  MUS.dly.delayTime.value=60/MUS_ST[MUS.style].bpm*.75;MUS.out.gain.cancelScheduledValues(AC.currentTime);MUS.out.gain.setValueAtTime(MUS.out.gain.value,AC.currentTime);MUS.out.gain.linearRampToValueAtTime(MUS_ST[MUS.style].vol||.55,AC.currentTime+1.2);
+  clearInterval(MUS.timer);MUS.timer=setInterval(musTick,25);musTick();musBtn()}
+function musStop(fade=.8){if(!MUS.on)return;MUS.on=false;musBtn();if(!AC||!MUS.out)return;const t=AC.currentTime;MUS.out.gain.cancelScheduledValues(t);MUS.out.gain.setValueAtTime(MUS.out.gain.value,t);MUS.out.gain.linearRampToValueAtTime(0,t+fade);setTimeout(()=>{if(!MUS.on)clearInterval(MUS.timer)},fade*1000+200)}
+function musBtn(){const b=document.getElementById('iMus');if(b){b.setAttribute('aria-pressed',MUS.on);b.innerHTML=(MUS.on?'🔊 음악 끄기':'🔈 음악 켜기')}}
 /* ================= 사용 방법 ================= */
 function vGuide(){const cap=[['효과음 (Web Audio)','지원','지원','첫 터치 후 소리 켜짐. 아이폰 무음 모드에서는 안 들림'],['진동','미지원','지원','아이폰은 웹 진동 불가 → 화면 깜빡임으로 대체'],['음성 읽기 (TTS)','지원','지원','기기에 음성이 없으면 글자로 대체'],['기울기 센서','권한 필요','대부분 지원','아티팩트 미리보기 안에서는 막힘 → 화면 드래그로 대체'],['멀티터치','지원','지원','양손·두 손가락·협력 게임'],['전체화면','제한적','지원','게임은 항상 화면을 꽉 채우는 모드로 실행'],['기록 저장','지원','지원','막힌 환경은 접속 중에만 유지 → 복사로 보관'],['파일 다운로드','확인 후 저장','확인 후 저장','저장 확인 창에서 허용. 안 되면 복사 버튼으로 대체']];
   const chk=[['효과음',!!(window.AudioContext||window.webkitAudioContext)],['진동',canVib()],['음성 읽기',canTTS()],['기울기 센서 (이벤트 수신)',SENS.ok],['기기 저장 (LocalStorage)',store.persist],['클립보드 복사',!!(navigator.clipboard&&navigator.clipboard.writeText)],['멀티터치 손가락 수',(navigator.maxTouchPoints||0)+'개']];
