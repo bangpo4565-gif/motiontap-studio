@@ -3557,7 +3557,7 @@ function liveInit(){if(!liveP)liveP=(async()=>{const SL=CONTENT.live;if(SL&&SL.u
 const lvGame=id=>GI[id]||GI['m-random'];
 const lvCode=()=>String(1000+ri(9000));
 function lvPres(patch,now){if(!LV.rm)return;Object.assign(LV.pend=LV.pend||{},patch);const go=()=>{LV.presT=null;const p=LV.pend;LV.pend=null;LV.lastPres=Date.now();if(LV.rm&&p)LV.rm.presence(p).catch(()=>{})};
-  if(now||Date.now()-LV.lastPres>(LV.api&&LV.api.sb?1000:250)){clearTimeout(LV.presT);go()}else if(!LV.presT)LV.presT=setTimeout(go,LV.api&&LV.api.sb?1000:250)}
+  if(now||Date.now()-LV.lastPres>(LV.api&&LV.api.sb?3000:250)){clearTimeout(LV.presT);go()}else if(!LV.presT)LV.presT=setTimeout(go,LV.api&&LV.api.sb?3000:250)}
 async function liveLeave(){LV.offs.forEach(f=>{try{f()}catch(e){}});LV.offs=[];clearInterval(LV.hb);LV.hb=null;const r=LV.rm;LV.rm=null;LV.role=null;LV.final=null;if(r)try{await r.leave()}catch(e){}}
 /* 게임 중 점수 보내기 */
 window.liveTick=function(){if(!LV.rm||LV.role!=='s'||!P.cfg||!P.cfg.battle)return;const s=P.stats;lvPres({st:'play',rd:LV.myRd,sc:scoreVal(),hit:s.hit,fail:s.fail})};
