@@ -3506,7 +3506,7 @@ function vRecords(sel){const R=getRecs(),keys=Object.keys(R).filter(k=>R[k].leng
 const LIVE_G=['m-random','r-light','r-mole','m-pick','m-shuffle','m-home','r-limit','b-stroop','b-arrow','h-swipe'];
 const LV={rm:null,role:null,code:'',name:'',rd:0,gid:'m-random',time:30,diff:'normal',phase:'lobby',heard:0,offs:[],myRd:0,hb:null,lastPres:0,presT:null,final:null,api:null};
 let liveP=null;
-function liveInit(){if(!liveP)liveP=(async()=>{const SL=CONTENT.live;if(SL&&SL.url&&SL.key){try{const room=await sbRoomApi(SL);return{room,admin:false,sb:true,pin:String(SL.pin||'')}}catch(e){return{room:null,admin:false,sbFail:true}}}
+function liveInit(){if(!liveP)liveP=(async()=>{const SL=CONTENT.live;if(SL&&SL.url&&SL.key){try{const room=await sbRoomApi(SL);return{room,admin:BUILD==='admin',sb:true,pin:String(SL.pin||'')}}catch(e){return{room:null,admin:false,sbFail:true}}}
   for(let i=0;i<30&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,100));
   if(!(window.claude&&window.claude.use))return{room:null,admin:false};
   let room=null,user=null,admin=false;try{[room,user]=await Promise.all([window.claude.use('room'),window.claude.use('user')])}catch(e){}
@@ -3802,7 +3802,7 @@ function vHall(i){const C=CENTER[i],x=cGames(C);
 /* ================= 관리자 대시보드 ================= */
 function adHome(){const L=getSets();
   view.innerHTML=adNav('home')+`<section class="adh"><div><span class="adb">ADMIN</span><h1>모션탭 수업 관리</h1><p>게임 세트를 만들고, 세트 코드를 학생에게 나눠 주고, 결과를 모아 순위를 내요.</p>
-   <div class="btns"><button class="btn pri" type="button" id="adNew">${ico('make')}새 게임 세트 만들기</button><button class="btn" type="button" data-go="code">${ico('chart')}순위 집계하기</button></div></div>
+   <div class="btns"><button class="btn pri" type="button" id="adNew">${ico('make')}새 게임 세트 만들기</button><button class="btn pri" type="button" data-go="live" style="background:var(--red);border-color:var(--red)">${ico('play')}실시간 대결 방 만들기</button><button class="btn" type="button" data-go="code">${ico('chart')}순위 집계하기</button></div></div>
    <div class="adh-art" aria-hidden="true">${[0,1,2,3,4,5,6,7,8].map(i=>`<i${i===4?' class="on"':''}></i>`).join('')}</div></section>
   <div class="adstats">${[['저장한 세트',L.length,'개','var(--blue)'],['교과 문제',BANK_N,'개','var(--green)'],['세트용 게임',SET_G.length+BANK.length*3,'종','var(--amber)'],['교과',BANK.length,'개','var(--pink)']].map(([l,v,u,c])=>`<div class="ast" style="--c:${c}"><small>${l}</small><b>${v}<i>${u}</i></b></div>`).join('')}</div>
   <h3 class="adh3">수업 진행 순서</h3>
@@ -3813,7 +3813,7 @@ function adHome(){const L=getSets();
   ${L.length?`<div class="grid">${L.map((S,i)=>`<button class="card" type="button" data-set="${i}" style="--c:var(--green)"><div class="ic">${ico('modes')}</div><div><b>${esc(setTitle(S))}</b><span>${S.slots.map(x=>esc(slotGame(x.g).title)).join(' → ')}</span><div class="tags"><i class="tag">${encodeSet(S)}</i></div></div></button>`).join('')}</div>`:'<p class="note">아직 만든 세트가 없어요. 위의 "빠르게 시작하기"를 누르면 바로 만들 수 있어요.</p>'}
   <div class="panel" id="adCodeBox"><h3 style="margin-top:0">세트 코드로 열기 · 순위 집계</h3><p class="mut small">다른 기기에서 만든 세트도 코드를 넣으면 열려요. 연 다음 학생 결과 코드를 붙여 넣어 순위를 내요.</p><input type="text" id="adCode" placeholder="MT..-....-....-....-...." autocomplete="off"><div class="btns" style="margin-top:8px"><button class="btn sm pri" type="button" id="adLoad">열기</button></div></div>
   <h3 class="adh3">전체 관리</h3>
-  <div class="grid">${[['a-bank','교과 문제 관리',`12교과 × 3수준 · ${BANK_N}문제`,'book','var(--green)'],['a-vid','영상 · 이론 관리',`영상 ${VID_N}개 · 이론 ${THEORY.length}개`,'brain','var(--purple)'],['a-sport','체육 종목 관리',`종목별 이론 · 영상 ${SPORT_VN()}개`,'body','var(--blue)'],['a-games','게임 관리',`학생에게 보일 게임과 메뉴 고르기`,'modes','var(--pink)'],['a-share','배포 · 설정',`다른 선생님에게 나눠 주기`,'share','var(--amber)']].map(([k,t,d,ic,c])=>`<button class="card" type="button" data-go="${k}" style="--c:${c}"><div class="ic">${ico(ic)}</div><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>
+  <div class="grid">${[['live','실시간 대결 방 만들기','학생은 각자 휴대폰으로 방 번호 입력','play','var(--red)'],['a-bank','교과 문제 관리',`12교과 × 3수준 · ${BANK_N}문제`,'book','var(--green)'],['a-vid','영상 · 이론 관리',`영상 ${VID_N}개 · 이론 ${THEORY.length}개`,'brain','var(--purple)'],['a-sport','체육 종목 관리',`종목별 이론 · 영상 ${SPORT_VN()}개`,'body','var(--blue)'],['a-games','게임 관리',`학생에게 보일 게임과 메뉴 고르기`,'modes','var(--pink)'],['a-share','배포 · 설정',`다른 선생님에게 나눠 주기`,'share','var(--amber)']].map(([k,t,d,ic,c])=>`<button class="card" type="button" data-go="${k}" style="--c:${c}"><div class="ic">${ico(ic)}</div><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>
   ${store.persist?'':'<p class="note warn">이 화면에서는 기기 저장이 막혀 있어 세트가 접속 중에만 남아요. 세트 코드를 복사해 두면 언제든 다시 열 수 있어요.</p>'}`;
   $('#adNew').onclick=()=>adEdit({name:'',slots:PRESETS[0][1].map(g=>({g,d:'normal'})),time:30},-1);
   $$('[data-pre]',view).forEach(b=>b.onclick=()=>{const P=PRESETS[+b.dataset.pre];adEdit({name:P[0],slots:P[1].map(g=>({g,d:'normal'})),time:30},-1)});
