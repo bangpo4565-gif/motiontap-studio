@@ -233,7 +233,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .lvb.big .sc{font-size:34px}.lvb.big .nm{font-size:19px}
 .lvb .bar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
 .lvb .bar i{display:block;height:100%;background:var(--blue);transition:width .3s}
-#intro{position:fixed;inset:0;z-index:95;background:radial-gradient(120% 70% at 50% 0%,#14237a 0%,#0a1766 35%,#050a2e 75%);color:#eaf1ff;display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,2.4vh,22px);overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);transition:opacity .45s,transform .45s;color-scheme:dark}
+#intro{position:fixed;inset:0;z-index:95;background:radial-gradient(120% 70% at 50% 0%,#14237a 0%,#0a1766 35%,#050a2e 75%);color:#eaf1ff;display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(10px,2.4vh,22px);overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 20px);transition:opacity .45s,transform .45s;color-scheme:dark}
 #intro.out{opacity:0;transform:scale(1.04);pointer-events:none}
 #intro .ihead{text-align:center;position:relative;z-index:2;padding:0 16px}
 #intro .ibadge{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.06em;padding:5px 12px;border-radius:999px;border:1px solid #2ee6ff66;color:#9feeff;background:#2ee6ff14}
@@ -257,7 +257,10 @@ td.r,th.r{text-align:right;white-space:nowrap}
 #intro .ichips i.on{color:#04121d;background:#2ee6ff;border-color:#2ee6ff;box-shadow:0 0 14px #2ee6ff}
 #intro .ienter{align-self:center;position:relative;z-index:2;min-height:58px;padding:0 40px;font-size:20px;border-radius:999px;background:#2ee6ff;color:#04121d;border-color:#2ee6ff;box-shadow:0 0 30px #2ee6ff88;animation:breathe 2.2s ease-in-out infinite}
 @keyframes breathe{50%{box-shadow:0 0 50px #2ee6ffcc;transform:scale(1.04)}}
-#intro .cloud{position:absolute;inset:0;z-index:0;pointer-events:none}
+#intro::before,#intro::after{content:'';flex:1 0 0}
+#intro>*{flex-shrink:0}
+@media (max-height:520px){#intro{padding-top:56px}#intro .ph{width:clamp(110px,22vw,170px)}}
+#intro .cloud{position:fixed;inset:0;z-index:0;pointer-events:none}
 #intro .cloud span{position:absolute;left:var(--x);top:var(--y);font-weight:800;font-size:clamp(16px,4vw,30px);color:#fff;opacity:0;animation:fl 7s ease-in-out var(--d) infinite;white-space:nowrap}
 @keyframes fl{0%,100%{opacity:0;transform:translateY(12px)}30%,70%{opacity:.13;transform:none}}
 @media (prefers-reduced-motion:reduce){#intro .trk,#intro .cloud span,#intro .ienter{animation:none}#intro .cloud span{opacity:.1}}
@@ -350,6 +353,13 @@ td.r,th.r{text-align:right;white-space:nowrap}
 @media(max-width:560px){.lvrow{grid-template-columns:26px 1fr 1fr 36px}.lvrow select[data-f=gid]{grid-column:2/4}.lvrow select[data-f=time]{grid-column:2}.lvrow [data-del]{grid-row:1;grid-column:4}}
 .lvnext{display:grid;gap:3px;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blue) 14%,transparent);border:1px solid var(--blue)}
 .lvtot td,.lvtot th{white-space:nowrap}
+#lvOv{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center;color:#eaf1ff;background:radial-gradient(120% 80% at 50% 20%,#14237a 0,#0a1766 40%,#04070f 100%);animation:fadein .25s}
+#lvOv small{font-size:16px;font-weight:700;color:#9feeff;letter-spacing:.04em}#lvOv p{margin:4px 0;font-size:17px;max-width:420px}#lvOv .mut{color:#9fb0d8;font-size:15px}
+#lvOv .big{font-family:"Saira Condensed",sans-serif;font-size:clamp(72px,24vw,150px);line-height:1;color:#2ee6ff;text-shadow:0 0 30px #2ee6ff88}#lvOv .big i{font-style:normal;font-size:.35em;color:#cfe0ff;margin-left:6px}
+#lvOv .nxt{font-size:clamp(24px,7vw,40px);font-weight:800}
+#lvOv .cd{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:clamp(110px,40vw,240px);line-height:1;color:#fff;text-shadow:0 0 30px #2ee6ff}#lvOv .cd.hot{color:#ffc83d;text-shadow:0 0 40px #ffc83d;animation:cdpop .9s}
+@keyframes cdpop{0%{transform:scale(1.6);opacity:0}30%{transform:scale(1);opacity:1}}@keyframes fadein{from{opacity:0}}
+#lvOv .btn{margin-top:14px;min-width:160px}
 </style>
 </head>
 <body>
@@ -3573,16 +3583,19 @@ const lvGame=id=>GI[id]||GI['m-random'];
 const lvCode=()=>String(1000+ri(9000));
 function lvPres(patch,now){if(!LV.rm)return;Object.assign(LV.pend=LV.pend||{},patch);const go=()=>{LV.presT=null;const p=LV.pend;LV.pend=null;LV.lastPres=Date.now();if(LV.rm&&p)LV.rm.presence(p).catch(()=>{})};
   if(now||Date.now()-LV.lastPres>(LV.api&&LV.api.sb?3000:250)){clearTimeout(LV.presT);go()}else if(!LV.presT)LV.presT=setTimeout(go,LV.api&&LV.api.sb?3000:250)}
-async function liveLeave(){LV.offs.forEach(f=>{try{f()}catch(e){}});LV.offs=[];clearInterval(LV.hb);LV.hb=null;const r=LV.rm;LV.rm=null;LV.role=null;LV.final=null;if(r)try{await r.leave()}catch(e){}}
+async function liveLeave(){lvOvClose();LV.offs.forEach(f=>{try{f()}catch(e){}});LV.offs=[];clearInterval(LV.hb);LV.hb=null;const r=LV.rm;LV.rm=null;LV.role=null;LV.final=null;if(r)try{await r.leave()}catch(e){}}
 /* 게임 중 점수 보내기 */
 window.liveTick=function(){if(!LV.rm||LV.role!=='s'||!P.cfg||!P.cfg.battle)return;const s=P.stats;lvPres({st:'play',rd:LV.myRd,sc:scoreVal(),hit:s.hit,fail:s.fail})};
+function lvOv(html){let o=document.getElementById('lvOv');if(!o){o=document.createElement('div');o.id='lvOv';o.setAttribute('role','status');o.setAttribute('aria-live','polite');document.body.appendChild(o)}o.innerHTML=html;const c=o.querySelector('[data-ovx]');if(c)c.onclick=lvOvClose}
+function lvOvClose(){const o=document.getElementById('lvOv');if(o)o.remove()}
 window.liveDone=function(R,e,reason){if(!LV.rm||LV.role!=='s')return;const quit=reason==='중간 종료';
+  if(LV.mn>1){const last=LV.mi>=LV.mn-1;setTimeout(()=>lvOv(last?`<small>${LV.mn}/${LV.mn}번째 게임 끝</small><b class="big">${esc(String(R.val))}<i>${esc(R.unit||'점')}</i></b><p><b>모든 게임이 끝났어요!</b></p><p class="mut">선생님이 종합 순위를 알려 줄 거예요.</p>`:`<small>${LV.mi+1}/${LV.mn}번째 게임 끝</small><b class="big">${esc(String(R.val))}<i>${esc(R.unit||'점')}</i></b><p><b>다음 게임이 곧 시작돼요</b></p><p class="mut">화면을 끄거나 나가지 말고 기다려 주세요. 친구들이 끝나면 3, 2, 1 후 바로 시작해요.</p>`),350)}
   lvPres({st:quit?'quit':'done',rd:LV.myRd,sc:R.val,hit:e.hit,fail:e.fail,acc:e.acc==null?null:Math.round(e.acc*100),avg:e.avg==null?null:Math.round(e.avg)},true);
   const fin={nm:LV.name,rd:LV.myRd,st:quit?'quit':'done',sc:R.val,hit:e.hit,fail:e.fail,acc:e.acc==null?null:Math.round(e.acc*100),avg:e.avg==null?null:Math.round(e.avg)};[0,1500,4000].forEach(t=>setTimeout(()=>{if(LV.rm)LV.rm.emit('res',fin).catch(()=>{})},t));
   setTimeout(()=>{$$('#play [data-r=again],#play [data-r=edit]').forEach(b=>b.style.display='none');const x=$('#play [data-r=exit]');if(x)x.innerHTML=ico('back')+'대결 방으로'},0)};
-function lvStart(d){if(LV.role!=='s'||!d||d.rd<=LV.myRd)return;LV.myRd=d.rd;LV.phase='play';const g=lvGame(d.gid);
+function lvStart(d){if(LV.role!=='s'||!d||d.rd<=LV.myRd)return;LV.myRd=d.rd;LV.phase='play';const g=lvGame(d.gid);lvOvClose();const late=d.k==='state'?Math.floor(+d.el||0):0;
   lvPres({st:'play',rd:d.rd,sc:0,hit:0,fail:0,acc:null,avg:null},true);
-  runGame(g,{time:+d.time||30,diff:d.diff||'normal',battle:true,goal:0,sets:1})}
+  runGame(g,{time:Math.max(5,(+d.time||30)-late),diff:d.diff||'normal',battle:true,goal:0,sets:1});if(late)toast('늦게 들어왔어요. 남은 시간만큼 해요')}
 function lvStop(d){if(LV.role!=='s')return;if(P.on&&P.cfg&&P.cfg.battle&&!P.ended&&d.rd===LV.myRd)finish('선생님이 종료')}
 /* 참가자 정리 */
 function lvPeers(){if(!LV.rm)return[];return LV.rm.peers().filter(p=>p.kind==='viewer'&&p.presence&&p.presence.role==='s').map(p=>{const q=p.presence;return{peer:p.peer,me:p.sameTab,nm:String(q.nm||'이름 없음').slice(0,20),st:q.rd===LV.rd?String(q.st||'wait'):'wait',sc:q.rd===LV.rd&&typeof q.sc==='number'?q.sc:null,hit:q.rd===LV.rd?q.hit|0:0,fail:q.rd===LV.rd?q.fail|0:0,acc:q.rd===LV.rd?q.acc:null,avg:q.rd===LV.rd?q.avg:null}})}
@@ -3655,15 +3668,15 @@ function lvHostView(){const box=$('#lvBox');if(!box)return;if(!LV.list)LV.list=[
   $('#lvEnd').onclick=async()=>{clearInterval(LV.nextT);LV.mt=null;await liveLeave();lvEntry(LV.api)};
   drawList();lvHostDraw()}
 function lvPlayNext(){const M=LV.mt;clearInterval(LV.nextT);const nx=$('#lvNext');if(nx)nx.hidden=true;M.mi++;const x=M.list[M.mi];if(!x)return;
-  Object.assign(LV,{gid:x.gid,time:x.time,diff:x.diff});LV.rd++;LV.keep={};LV.startAt=Date.now();LV.phase='play';LV.final=null;LV.send('start');
+  Object.assign(LV,{gid:x.gid,time:x.time,diff:x.diff});LV.rd++;LV.keep={};LV.startAt=Date.now();LV.phase='play';LV.final=null;LV.send('start');const rd0=LV.rd;[1200,2600].forEach(t=>setTimeout(()=>{if(LV.role==='h'&&LV.rd===rd0&&LV.phase==='play')LV.send('start')},t));
   toast(M.list.length>1?`${M.mi+1}번째 게임 시작! ${lvGame(x.gid).title}`:`${LV.rd}번째 판 시작!`);
   clearTimeout(LV.endT);LV.endT=setTimeout(()=>{if(LV.role==='h'&&LV.phase==='play'){LV.phase='end';LV.send('state');lvHostDraw()}},(LV.time+6)*1000);
   if(LV.drawList)LV.drawList();lvHostDraw()}
 function lvRecord(){const M=LV.mt;if(!M||M.mi<0)return;const o=M.per[M.mi]||(M.per[M.mi]={});lvHostList().forEach(x=>{if(x.sc!=null)o[x.nm]=x.sc});
   if(M.rec===LV.rd)return;M.rec=LV.rd;
-  if(M.mi<M.list.length-1){let n=10;const show=()=>{const e=$('#lvNext');if(e){e.hidden=false;e.innerHTML=`<b>다음 게임 ${n}초 뒤 자동 시작</b><span class="mut small">${M.mi+2}번째: ${esc(lvGame(M.list[M.mi+1].gid).title)} · 바로 하려면 "다음 게임 시작"을 누르세요</span>`}};show();
+  if(M.mi<M.list.length-1){let n=10;const nt=lvGame(M.list[M.mi+1].gid).title;const show=()=>{if(LV.rm)LV.rm.emit('next',{mi:M.mi+1,mn:M.list.length,title:nt,n}).catch(()=>{});const e=$('#lvNext');if(e){e.hidden=false;e.innerHTML=`<b>다음 게임 ${n}초 뒤 자동 시작</b><span class="mut small">${M.mi+2}번째: ${esc(lvGame(M.list[M.mi+1].gid).title)} · 바로 하려면 "다음 게임 시작"을 누르세요</span>`}};show();
     clearInterval(LV.nextT);LV.nextT=setInterval(()=>{n--;if(n<=0){clearInterval(LV.nextT);if(LV.role==='h'&&LV.phase!=='play'&&LV.mt===M)lvPlayNext()}else show()},1000)}
-  else{M.done=true;if(M.list.length>1)toast('모든 게임이 끝났어요. 종합 순위를 확인하세요')}
+  else{M.done=true;if(M.list.length>1){toast('모든 게임이 끝났어요. 종합 순위를 확인하세요');const sendFin=()=>{const T=lvTotals();if(LV.rm)LV.rm.emit('fin',{n:T.n,rows:T.rows.map(r=>({nm:r.nm,tot:r.tot}))}).catch(()=>{})};[1500,4000].forEach(t=>setTimeout(()=>{if(LV.mt===M)sendFin()},t))}}
   if(LV.drawList)LV.drawList()}
 function lvTotals(){const M=LV.mt;if(!M)return{rows:[],n:0};const names=new Set();M.per.forEach(o=>o&&Object.keys(o).forEach(k=>names.add(k)));lvHostList().forEach(x=>names.add(x.nm));
   const rows=[...names].map(nm=>{const sc=M.list.map((_,k)=>M.per[k]&&M.per[k][nm]!=null?M.per[k][nm]:null);return{nm,sc,tot:sc.reduce((a,v)=>a+(v||0),0)}}).sort((a,b)=>b.tot-a.tot||a.nm.localeCompare(b.nm));return{rows,n:M.list.length}}
@@ -3685,7 +3698,11 @@ async function lvJoin(code,name){const b=$('#lvJoin');if(b){b.disabled=true;b.te
   Object.assign(LV,{role:'s',code,name,rd:0,myRd:0,heard:0,phase:'lobby'});
   lvPres({role:'s',nm:name,st:'wait',rd:0,sc:null},true);
   LV.offs.push(LV.rm.on('battle',m=>{const d=m.data;if(!d||typeof d!=='object')return;LV.heard=Date.now();if(d.my&&typeof d.my==='object'&&String(d.gid).startsWith('my:')&&!GI[d.gid])try{const g=buildGame(d.my);g.id=d.gid;g.title=String(d.my.title||'선생님 게임').slice(0,40);GI[d.gid]=g}catch(e){}LV.rd=d.rd|0;LV.mi=d.mi|0;LV.mn=Math.max(1,d.mn|0);LV.gid=liveOk(d.gid)?d.gid:'m-random';LV.time=+d.time||30;LV.phase=d.phase||'lobby';
-    if(d.k==='start'||(d.k==='state'&&d.phase==='play'&&d.rd>LV.myRd&&+d.el<4))lvStart(d);else if(d.k==='stop')lvStop(d);lvStuDraw()},()=>{}));
+    if(d.k==='start'||(d.k==='state'&&d.phase==='play'&&d.rd>LV.myRd&&+d.el<(+d.time||30)-6))lvStart(d);else if(d.k==='stop')lvStop(d);lvStuDraw()},()=>{}));
+  LV.offs.push(LV.rm.on('next',m=>{const d=m.data;if(!d||typeof d!=='object')return;LV.heard=Date.now();if(P.on&&!P.ended)return;const n=d.n|0;
+    lvOv(`<small>${(d.mi|0)}/${d.mn|0}번째 게임 끝</small><p style="margin:6px 0 0">다음 게임 · ${(d.mi|0)+1}/${d.mn|0}</p><b class="nxt"></b><div class="cd${n<=3?' hot':''}" aria-label="${n}초 뒤 시작">${n}</div><p class="mut">${n<=3?'준비!':'곧 시작해요. 화면을 켜 두세요'}</p>`);const t=$('#lvOv .nxt');if(t)t.textContent=String(d.title||'').slice(0,40);if(n<=3)try{SFX.tick()}catch(e){}},()=>{}));
+  LV.offs.push(LV.rm.on('fin',m=>{const d=m.data;if(!d||!Array.isArray(d.rows))return;const i=d.rows.findIndex(r=>r&&r.nm===LV.name);if(i<0)return;const me=d.rows[i];
+    lvOv(`<small>${d.rows.length}명 중</small><b class="big">${i<3&&me.tot>0?['🥇','🥈','🥉'][i]+' ':''}${i+1}<i>위</i></b><p><b>종합 점수 ${me.tot|0}점</b></p><p class="mut">게임 ${d.n|0}개 점수를 더한 결과예요.</p><button class="btn pri" type="button" data-ovx>${ico('star')}확인</button>`);try{SFX.fan()}catch(e){}},()=>{}));
   LV.offs.push(LV.rm.onPeers(()=>lvStuDraw(),()=>{}));
   LV.offs.push(LV.rm.onConnection(c=>{const d=$('#lvConn');if(d)d.textContent=c?'':'연결 끊김 · 다시 연결 중'},()=>{}));
   LV.hb=setInterval(lvStuDraw,2000);lvStuView()}
@@ -3913,7 +3930,7 @@ function adHome(){const L=getSets();
   ${L.length?`<div class="grid">${L.map((S,i)=>`<button class="card" type="button" data-set="${i}" style="--c:var(--green)"><div class="ic">${ico('modes')}</div><div><b>${esc(setTitle(S))}</b><span>${S.slots.map(x=>esc(slotGame(x.g).title)).join(' → ')}</span><div class="tags"><i class="tag">${encodeSet(S)}</i></div></div></button>`).join('')}</div>`:'<p class="note">아직 만든 세트가 없어요. 위의 "빠르게 시작하기"를 누르면 바로 만들 수 있어요.</p>'}
   <div class="panel" id="adCodeBox"><h3 style="margin-top:0">세트 코드로 열기 · 순위 집계</h3><p class="mut small">다른 기기에서 만든 세트도 코드를 넣으면 열려요. 연 다음 학생 결과 코드를 붙여 넣어 순위를 내요.</p><input type="text" id="adCode" placeholder="MT..-....-....-....-...." autocomplete="off"><div class="btns" style="margin-top:8px"><button class="btn sm pri" type="button" id="adLoad">열기</button></div></div>
   <h3 class="adh3">전체 관리</h3>
-  <div class="grid">${[['live','실시간 대결 방 만들기','학생은 각자 휴대폰으로 방 번호 입력','play','var(--red)'],['make','나만의 게임 만들기','아이디어 18개 · 퀴즈·O/X·짝 맞추기·순서 등 12가지 방식','make','var(--green)'],['a-bank','교과 문제 관리',`12교과 × 3수준 · ${BANK_N}문제`,'book','var(--green)'],['a-vid','영상 · 이론 관리',`영상 ${VID_N}개 · 이론 ${THEORY.length}개`,'brain','var(--purple)'],['a-sport','체육 종목 관리',`종목별 이론 · 영상 ${SPORT_VN()}개`,'body','var(--blue)'],['a-games','게임 관리',`학생에게 보일 게임과 메뉴 고르기`,'modes','var(--pink)'],['a-share','배포 · 설정',`다른 선생님에게 나눠 주기`,'share','var(--amber)']].map(([k,t,d,ic,c])=>`<button class="card" type="button" data-go="${k}" style="--c:${c}"><div class="ic">${ico(ic)}</div><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>
+  <div class="grid">${[['live','실시간 대결 방 만들기','학생은 각자 휴대폰으로 방 번호 입력','play','var(--red)'],['pads','태블릿 패드 모드','태블릿 여러 대를 모션탭 패드처럼 · 최대 30대','modes','var(--blue)'],['make','나만의 게임 만들기','아이디어 18개 · 퀴즈·O/X·짝 맞추기·순서 등 12가지 방식','make','var(--green)'],['a-bank','교과 문제 관리',`12교과 × 3수준 · ${BANK_N}문제`,'book','var(--green)'],['a-vid','영상 · 이론 관리',`영상 ${VID_N}개 · 이론 ${THEORY.length}개`,'brain','var(--purple)'],['a-sport','체육 종목 관리',`종목별 이론 · 영상 ${SPORT_VN()}개`,'body','var(--blue)'],['a-games','게임 관리',`학생에게 보일 게임과 메뉴 고르기`,'modes','var(--pink)'],['a-share','배포 · 설정',`다른 선생님에게 나눠 주기`,'share','var(--amber)']].map(([k,t,d,ic,c])=>`<button class="card" type="button" data-go="${k}" style="--c:${c}"><div class="ic">${ico(ic)}</div><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>
   ${store.persist?'':'<p class="note warn">이 화면에서는 기기 저장이 막혀 있어 세트가 접속 중에만 남아요. 세트 코드를 복사해 두면 언제든 다시 열 수 있어요.</p>'}`;
   $('#adNew').onclick=()=>adEdit({name:'',slots:PRESETS[0][1].map(g=>({g,d:'normal'})),time:30},-1);
   $$('[data-pre]',view).forEach(b=>b.onclick=()=>{const P=PRESETS[+b.dataset.pre];adEdit({name:P[0],slots:P[1].map(g=>({g,d:'normal'})),time:30},-1)});
@@ -4335,6 +4352,400 @@ function musStart(style){if(MUS.on&&style&&style!==MUS.style){MUS.on=false;clear
   clearInterval(MUS.timer);MUS.timer=setInterval(musTick,25);musTick();musBtn()}
 function musStop(fade=.8){if(!MUS.on)return;MUS.on=false;musBtn();if(!AC||!MUS.out)return;const t=AC.currentTime;MUS.out.gain.cancelScheduledValues(t);MUS.out.gain.setValueAtTime(MUS.out.gain.value,t);MUS.out.gain.linearRampToValueAtTime(0,t+fade);setTimeout(()=>{if(!MUS.on)clearInterval(MUS.timer)},fade*1000+200)}
 function musBtn(){const b=document.getElementById('iMus');if(b){b.setAttribute('aria-pressed',MUS.on);b.innerHTML=(MUS.on?'🔊 음악 끄기':'🔈 음악 켜기')}}
+/* ================= 태블릿 패드 모드 (태블릿·휴대폰 = 모션탭 패드) ================= */
+const PADC={cyan:'#2ee6ff',red:'#ff3b5c',blue:'#3d7bff',green:'#2dff7a',yellow:'#ffd23d',purple:'#b46bff',white:'#ffffff'};
+const PADCN={cyan:'하늘색',red:'빨강',blue:'파랑',green:'초록',yellow:'노랑',purple:'보라',white:'흰색'};
+const PAD_MAX=30;
+(function(){const s=document.createElement('style');s.textContent=`
+#padFS{position:fixed;inset:0;z-index:9000;background:radial-gradient(circle at 50% 40%,#101a3a,#03050c 75%);display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+#padFS .pinfo{position:absolute;top:max(10px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;color:#9fb3e8;font:700 clamp(14px,2.4vmin,22px) "IBM Plex Sans KR",sans-serif;pointer-events:none}
+#padFS .pinfo b{color:#fff;font-family:"Saira Condensed",sans-serif;font-size:clamp(20px,4vmin,40px)}
+#padFS .dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;background:#ff3b5c;margin-right:6px;vertical-align:-1px}#padFS .dot.ok{background:#2dff7a;box-shadow:0 0 10px #2dff7a}
+#padFS .pexit{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));right:12px;background:#ffffff14;border:1px solid #ffffff22;color:#9fb3e8;border-radius:10px;padding:8px 12px;font:600 13px "IBM Plex Sans KR",sans-serif;pointer-events:auto}
+#padFS .pbody{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 6vmin);left:0;right:0;text-align:center;color:#ffd23d;font:800 clamp(16px,3vmin,30px) "IBM Plex Sans KR",sans-serif;pointer-events:none}
+#padFS .pmsg{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#9fb3e8;font:600 clamp(13px,2.2vmin,20px) "IBM Plex Sans KR",sans-serif;pointer-events:none}
+.bigpad{--pc:#2ee6ff;position:relative;width:min(82vw,78vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2c3240,#0b0d12 72%);box-shadow:0 4vmin 8vmin #000c,inset 0 -2vmin 4vmin #000d,inset 0 1vmin 2vmin #ffffff1a;transition:transform .08s}
+.bigpad .ring{position:absolute;inset:7%;border-radius:50%;background:radial-gradient(circle,#0d1220 60%,#05070c);box-shadow:inset 0 0 3vmin #000}
+.bigpad .led{position:absolute;width:5%;height:5%;left:47.5%;top:47.5%;border-radius:50%;background:#1b2235;box-shadow:inset 0 0 .6vmin #000;transition:background .1s,box-shadow .1s}
+.bigpad .lens{position:absolute;inset:17%;border-radius:50%;background:radial-gradient(circle at 50% 35%,#ffffff12,#0a0f1d 70%);border:.5vmin solid #ffffff10;display:grid;place-items:center;transition:background .1s,box-shadow .1s}
+.bigpad .core{position:absolute;inset:41%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff3c4,#d9a93a 45%,#7a5a14);box-shadow:0 0 1vmin #0008}
+.bigpad .num{position:relative;z-index:2;font:800 min(22vw,20vh)/1 "Saira Condensed",sans-serif;color:#ffffff30;margin-top:-62%;}
+.bigpad.on .led{background:var(--pc);box-shadow:0 0 2vmin var(--pc),0 0 .6vmin #fff inset}
+.bigpad.on .lens{background:radial-gradient(circle,#ffffffcc 0,var(--pc) 30%,#000a 95%);box-shadow:0 0 10vmin var(--pc),inset 0 0 4vmin #fff6}
+.bigpad.on .num{color:#ffffffd0}
+.bigpad.hit{transform:scale(.95)}.bigpad.miss .lens{background:radial-gradient(circle,#ff3b5c 0,#5a0010 80%)}
+.bigpad .cdn{position:absolute;inset:0;display:grid;place-items:center;font:800 min(40vw,36vh)/1 "Saira Condensed",sans-serif;color:#fff;text-shadow:0 0 4vmin #2ee6ff;z-index:3;pointer-events:none}
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.phgrid .pt{position:relative;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 22px "Saira Condensed",sans-serif;background:#0b1024;border:3px solid #1f2d5c;color:#3a4a7a}
+.phgrid .pt.c{border-color:#2dff7a;color:#cfe0ff;background:#101a3a}
+.phgrid .pt.l{background:radial-gradient(circle,#fff 0,var(--pc) 45%,#0008);color:#000;border-color:#fff;box-shadow:0 0 16px var(--pc)}
+.phgrid .pt.dup::after{content:'중복';position:absolute;bottom:-4px;font:700 11px "IBM Plex Sans KR";color:#ff3b5c}
+.phgrid .pt.tA{outline:3px solid #ff3b5c55;outline-offset:2px}.phgrid .pt.tB{outline:3px solid #3d7bff55;outline-offset:2px}
+.phbig{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.phbig>div{background:var(--card,#0f1733);border:1px solid var(--line,#ffffff18);border-radius:14px;padding:10px 12px;text-align:center}
+.phbig b{display:block;font:800 40px/1.1 "Saira Condensed",sans-serif}.phbig span{font-size:13px;opacity:.75}
+.trg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.trc{display:block;text-align:left;background:var(--sf,#0f1733);border:1px solid var(--line,#ffffff22);border-left:4px solid var(--c);border-radius:14px;padding:12px 14px;min-width:0}
+.trc b,.trc p,.trc span{writing-mode:horizontal-tb;word-break:keep-all;overflow-wrap:anywhere}
+.trc .btns{display:flex;flex-wrap:wrap;gap:6px}.trc .btns .btn{flex:0 0 auto;white-space:nowrap;padding:8px 12px;min-height:0}
+.phcode{font:800 64px/1 "Saira Condensed",sans-serif;letter-spacing:6px;color:var(--amber,#ffd23d)}
+`;document.head.appendChild(s)})();
+
+function padUrl(code){let base=location.href.split('#')[0];
+  if(/motiontap-admin\.bangssam\.kr/.test(location.host))base='https://motiontap.bangssam.kr/';
+  else base=base.replace(/\/admin\/(index\.html)?$/,'/');
+  return base+'#pad-'+code}
+async function padApi(){const SL=CONTENT.live;if(!(SL&&SL.url&&SL.key))throw new Error('nocfg');return sbRoomApi(SL)}
+
+/* ---------- 패드 (태블릿) 화면 ---------- */
+const PD={rm:null,no:0,code:'',r:'',lastS:-1,lit:null,litS:-1,hitS:-1,litAt:0,offs:[],wl:null,ok:false};
+function vPad(code){const last=+store.get('mts-padno')||1;
+  view.innerHTML=`${back()}<h2>태블릿 패드 모드</h2><p class="mut">이 태블릿(휴대폰)이 모션탭 패드 1개가 돼요. 선생님 화면의 <b>방 번호</b>와 이 기기의 <b>패드 번호</b>를 넣고 시작하세요. 시작하면 화면 전체가 패드가 되고, 불이 켜지면 화면 아무 곳이나 터치하면 돼요.</p>
+  <div class="panel"><div class="field"><label for="pdCode">방 번호 (4자리)</label><input id="pdCode" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(code||'')}" style="font-size:28px;letter-spacing:4px"></div>
+  <div class="field"><label for="pdNo">패드 번호</label><select id="pdNo" style="font-size:22px">${Array.from({length:PAD_MAX},(_,i)=>`<option value="${i+1}"${i+1===last?' selected':''}>${i+1}번 패드</option>`).join('')}</select></div>
+  <div class="btns"><button class="btn pri" type="button" id="pdGo">${ico('play')}패드 시작</button></div>
+  <p class="mut small" id="pdMsg">태블릿마다 다른 번호를 고르세요. 화면 밝기를 최대로, 자동 잠금은 끄는 것을 추천해요.</p></div>`;
+  $('#pdGo').onclick=async()=>{const c=($('#pdCode').value||'').replace(/\D/g,''),n=+$('#pdNo').value;
+    if(c.length!==4){$('#pdMsg').textContent='방 번호 4자리를 넣어 주세요.';return}
+    store.set('mts-padno',n);audio();const b=$('#pdGo');b.disabled=true;b.textContent='연결하는 중…';
+    try{await padStart(c,n)}catch(e){b.disabled=false;b.innerHTML=ico('play')+'패드 시작';$('#pdMsg').textContent=e.message==='nocfg'?'실시간 연결 설정이 없어요 (관리자 배포·설정 확인).':'연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'}}}
+function padLeds(){let h='';for(let i=0;i<12;i++){const a=i/12*Math.PI*2;h+=`<i class="led" style="transform:translate(${Math.cos(a)*720}%,${Math.sin(a)*720}%)"></i>`}return h}
+async function padStart(code,no){const api=await padApi();const rm=await api.join('pad-'+code);
+  Object.assign(PD,{rm,no,code,r:'',lastS:-1,lit:null,litS:-1,hitS:-1,ok:true,cfg:{}});
+  const fs=document.createElement('div');fs.id='padFS';
+  fs.innerHTML=`<div class="pinfo"><span><i class="dot ok" id="pdDot"></i>방 ${esc(code)}</span><b>${no}번 패드</b></div>
+   <div class="bigpad" id="bp"><div class="ring">${padLeds()}</div><div class="lens"><div class="core"></div><div class="num">${no}</div></div><div class="cdn" id="bpCd"></div></div>
+   <div class="pbody" id="pdBody"></div><div class="pmsg" id="pdSt">선생님이 시작하기를 기다리는 중…</div><button class="pexit" type="button" id="pdX">나가기</button>`;
+  document.body.appendChild(fs);
+  try{const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el)}catch(e){}
+  padWake();
+  rm.presence({pad:no});
+  PD.offs.push(rm.on('L',m=>padState(m.data)));
+  PD.offs.push(rm.onConnection(ok=>{PD.ok=ok;const d=$('#pdDot');if(d)d.classList.toggle('ok',ok);if(ok)rm.emit('hello',{pad:no}).catch(()=>{});else padMsg('연결이 끊겼어요. 다시 연결하는 중…')}));
+  rm.emit('hello',{pad:no}).catch(()=>{});
+  let down=false,dt=null;
+  fs.addEventListener('pointerdown',e=>{if(e.target.closest('#pdX'))return;e.preventDefault();if(PD.cfg.sn==='laser'&&PD.cam)return;const req=Math.max(0,5-(PD.cfg.se||4))*25;if(!req){padTouch();return}down=true;clearTimeout(dt);dt=setTimeout(()=>{if(down)padTouch()},req)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>fs.addEventListener(ev,()=>{down=false}));
+  $('#pdX').onclick=()=>{padStop();route()};
+  cleanups.push(padStop)}
+async function padWake(){try{if(navigator.wakeLock)PD.wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(PD.rm&&document.visibilityState==='visible')padWake()});
+function padMsg(t){const e=$('#pdSt');if(e)e.textContent=t}
+function padStop(){padCamOff();PD.offs.forEach(f=>{try{f()}catch(e){}});PD.offs=[];const r=PD.rm;PD.rm=null;if(r)r.leave().catch(()=>{});try{PD.wl&&PD.wl.release()}catch(e){}PD.wl=null;
+  const f=document.getElementById('padFS');if(f)f.remove();try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+function padState(d){if(!d||!PD.rm)return;if(d.r!==PD.r){PD.r=d.r;PD.lastS=-1;PD.hitS=-1}if(d.s<PD.lastS)return;PD.lastS=d.s;
+  const bp=$('#bp'),cd=$('#bpCd');if(!bp)return;
+  cd.textContent=(d.st==='cd'||d.st==='rest')&&d.cd?String(d.cd):'';
+  if(d.cfg){PD.cfg=d.cfg;const bl=$('#pdBody');if(bl)bl.textContent=(d.cfg.sn==='laser'?'레이저(카메라): 화면 위로 '+(BODYN[d.cfg.b]||'손')+'을 지나가게!':(BODYN[d.cfg.b]||'손')+'으로 터치');if(d.cfg.sn==='laser')padCamOn();else padCamOff()}
+  if(d.st==='id'){padMsg('패드 번호 확인 중');bp.style.setProperty('--pc',PADC.white);bp.classList.add('on');PD.lit=null;return}
+  const L=(d.L||{})[PD.no];const on=!!(L&&L[1]!==PD.hitS);
+  if(on){if(!PD.lit||PD.litS!==L[1]||PD.lit!==L[0]){PD.litAt=performance.now();PD.litS=L[1];PD.lit=L[0]}bp.style.setProperty('--pc',PADC[L[0]]||L[0]);bp.classList.add('on')}
+  else{PD.lit=null;bp.classList.remove('on')}
+  if(d.x&&d.x.includes(PD.no)){bp.classList.add('miss');setTimeout(()=>bp.classList.remove('miss'),350)}
+  padMsg(d.st==='rest'?(d.tx||'쉬는 시간'):d.st==='play'?(d.tx||'불이 켜지면 터치!'):d.st==='cd'?'곧 시작해요':d.st==='end'?(d.tx||'끝! 선생님 화면을 보세요'):'선생님이 시작하기를 기다리는 중…')}
+function padTouch(){const bp=$('#bp');if(!bp||!PD.rm)return;bp.classList.add('hit');setTimeout(()=>bp.classList.remove('hit'),90);
+  if(!PD.lit)return;const rt=Math.round(performance.now()-PD.litAt);
+  PD.rm.emit('h',{p:PD.no,s:PD.litS,c:PD.lit,rt}).catch(()=>{});
+  PD.hitS=PD.litS;PD.lit=null;bp.classList.remove('on');tone(880,'triangle',.12,.35);tone(1320,'sine',.12,.2,.05);vib(30)}
+
+const BODYN={HAND:'손',FOOT:'발',KNEE:'무릎',ELBOW:'팔꿈치',HEAD:'머리',FREE:'몸'};
+/* 레이저 모드 = 앞 카메라로 움직임 감지 (태블릿에는 레이저 센서가 없어서 대신함) */
+async function padCamOn(){if(PD.cam||PD.camTry)return;PD.camTry=true;
+  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:160,height:120},audio:false});
+    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=st;await v.play();
+    const c=document.createElement('canvas');c.width=32;c.height=24;const x=c.getContext('2d',{willReadFrequently:true});let prev=null,last=0;
+    PD.cam={st,v,iv:setInterval(()=>{try{x.drawImage(v,0,0,32,24);const d=x.getImageData(0,0,32,24).data;const g=new Uint8Array(768);for(let i=0;i<768;i++)g[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3|0;
+      if(prev){let sum=0;for(let i=0;i<768;i++)sum+=Math.abs(g[i]-prev[i]);const m=sum/768,thr=4+(10-(PD.cfg.se||4))*3;const now=performance.now();if(m>thr&&now-last>400&&PD.lit){last=now;padTouch()}}prev=g}catch(e){}},60)}}
+  catch(e){PD.camTry=false;const bl=$('#pdBody');if(bl)bl.textContent='카메라를 쓸 수 없어서 터치로 해요'}}
+function padCamOff(){const c=PD.cam;PD.cam=null;PD.camTry=false;if(c){clearInterval(c.iv);try{c.st.getTracks().forEach(t=>t.stop())}catch(e){}}}
+/* ---------- 선생님(관리자) 패드 진행 화면 ---------- */
+/* ================= 패드 훈련 (만들기 · 목록 · 진행) ================= */
+const PM={random:['랜덤','패드에 무작위로 불이 켜져요. 터치하면 다른 패드가 켜져요.'],sequence:['시퀀스','정한 순서(번호 순)대로 불이 켜져요.'],pick:['픽','정한 색 하나만 터치해요. 다른 색은 실수예요.'],home:['홈앤어웨이','홈 패드와 다른 패드가 번갈아 켜져요.'],
+  shuffle:['셔플','여러 패드가 한꺼번에 켜져요. 모두 끄면 새로 켜져요.'],reversi:['리버시','모든 패드가 플레이어 색으로 켜져요. 터치하면 다음 플레이어 색으로 뒤집혀요. 끝났을 때 자기 색이 많은 플레이어가 이겨요.'],
+  comp:['경쟁','플레이어마다 자기 패드와 색이 있어요. 자기 색 패드를 먼저 많이 끄는 플레이어가 이겨요.'],custom:['직접 짜기','켜질 패드 번호와 색을 순서대로 직접 정해요. "3,7"처럼 쓰면 동시에 켜져요.']};
+const PLC=['cyan','red','blue','green','yellow','purple'];
+const PCOL=['cyan','red','blue','green','yellow','purple','white'];
+const TR_EL=['민첩성','평형성','협응력','순발력','반응시간','스피드','심폐지구력','근지구력','근력'];
+const TR_CAT=['PT','스포츠','게임','두뇌','체력','PAPS'];
+const TR_BODY=[['HAND','손 (HAND)'],['FOOT','발 (FOOT)'],['KNEE','무릎 (KNEE)'],['ELBOW','팔꿈치 (ELBOW)'],['HEAD','머리 (HEAD)'],['FREE','자유 (몸 어디든)']];
+const TR_LAY=['동서남북(십자)','원','일자','두 줄','사각형','지그재그','자유'];
+const TR_AGE=['유아','10대','20대','30대','40대','50대','60대','70대','80대','90대'];
+function trDef(){return{id:'',title:'',desc:'',el:[],sensor:'touch',sens:4,body:'HAND',endBy:'time',min:0,sec:30,count:20,rest:0,sets:1,hold:0,holdS:2,delay:'none',dfix:1,dmin:0.5,dmax:2,
+  mode:'random',taps:10,players:1,layout:'원',color:'',video:'',cat:'게임',gender:'전체',age:[],k:3,pick:'green',prog:[{p:'1',c:'cyan'},{p:'2',c:'red'},{p:'3',c:'green'}],loop:1}}
+const TR_BASE=[
+ {id:'s1',title:'스테이션1 직선 스피드 터치',desc:'패드를 일자로 놓고 1번부터 끝까지 순서대로 켜지는 패드를 빠르게 달려가며 터치해요. 끝까지 가면 처음부터 다시!',el:['스피드','민첩성'],mode:'sequence',taps:5,sec:30,cat:'스포츠',layout:'일자'},
+ {id:'s2',title:'스테이션2 동서남북 터치 챌린지',desc:'가운데 홈(1번)에 서서, 동서남북 4방향 중 불이 켜진 패드를 터치하고 다시 홈으로 돌아와요.',el:['민첩성','반응시간'],mode:'home',taps:5,sec:30,cat:'스포츠',layout:'동서남북(십자)'},
+ {id:'s2b',title:'동서남북 랜덤 터치',desc:'동서남북 4방향에 놓은 패드 중 켜진 패드를 빠르게 터치해요.',el:['민첩성','반응시간'],mode:'random',taps:4,sec:30,cat:'게임',layout:'동서남북(십자)'},
+ {id:'s3',title:'스테이션3 슛! 터치하고 득점하라',desc:'켜진 패드를 터치하면 슛 기회! 30초 동안 터치 수만큼 슛을 쏴서 득점해요 (지연 1초로 슛할 시간을 줘요).',el:['협응력','순발력'],mode:'random',taps:4,sec:30,delay:'fix',dfix:1,cat:'스포츠',layout:'두 줄'},
+ {id:'s4',title:'스테이션4 릴레이 자유투 챌린지',desc:'두 팀이 릴레이로 자기 색 패드를 터치하고 자유투를 던져요. 먼저 많이 터치한 팀이 이겨요.',el:['협응력','심폐지구력'],mode:'comp',players:2,taps:4,sec:60,delay:'fix',dfix:1.5,cat:'스포츠',layout:'두 줄'},
+ {id:'b1',title:'랜덤 반응 터치',desc:'원 모양으로 놓은 패드 중 불이 켜진 패드를 빠르게 터치해요.',el:['반응시간','민첩성'],mode:'random',taps:10,sec:30,cat:'게임',age:['10대']},
+ {id:'b2',title:'시퀀스 순서 달리기',desc:'1번부터 순서대로 켜지는 패드를 따라 달려가 터치해요.',el:['스피드','심폐지구력'],mode:'sequence',taps:10,min:1,sec:0,cat:'체력',layout:'지그재그',age:['10대']},
+ {id:'b3',title:'홈앤어웨이 셔틀런',desc:'가운데 홈 패드(1번)를 터치하고, 켜진 바깥 패드를 터치한 뒤 다시 홈으로 돌아와요.',el:['민첩성','심폐지구력'],mode:'home',taps:6,endBy:'count',count:20,cat:'PAPS',layout:'원'},
+ {id:'b4',title:'셔플 3색 끄기',desc:'한꺼번에 켜진 3개의 패드를 모두 꺼요. 다 끄면 새로 켜져요.',el:['협응력','민첩성'],mode:'shuffle',k:3,taps:10,min:1,sec:0,cat:'게임'},
+ {id:'b5',title:'픽 초록만 찾기',desc:'여러 색 중에서 초록 패드만 터치해요. 2초 안에 못 누르면 실수예요.',el:['반응시간','협응력'],mode:'pick',pick:'green',k:3,hold:1,holdS:2,taps:10,min:1,sec:0,cat:'두뇌'},
+ {id:'b6',title:'리버시 2팀 뒤집기',desc:'빨강팀과 하늘팀이 패드를 자기 팀 색으로 뒤집어요. 끝났을 때 많은 팀이 이겨요.',el:['민첩성','스피드'],mode:'reversi',players:2,taps:10,min:1,sec:0,cat:'게임',layout:'사각형'},
+ {id:'b7',title:'경쟁 1:1 스피드',desc:'두 사람이 각자 자기 색 패드 5개를 맡아 먼저 많이 끄기 대결을 해요.',el:['스피드','반응시간'],mode:'comp',players:2,taps:10,sec:30,cat:'스포츠',layout:'두 줄'},
+ {id:'b8',title:'경쟁 3모둠 대결',desc:'3모둠이 패드를 3개씩 맡아 자기 색 패드를 끄는 대결을 해요.',el:['민첩성','협응력'],mode:'comp',players:3,taps:9,min:1,sec:0,cat:'게임',layout:'일자'},
+ {id:'b9',title:'발로 밟기 인터벌',desc:'바닥에 놓은 패드를 발로 밟아요. 불은 0.5~2초 사이 랜덤으로 켜지고, 3세트 사이에 15초 쉬어요.',el:['순발력','평형성'],mode:'random',body:'FOOT',delay:'rand',taps:6,sec:30,sets:3,rest:15,cat:'PT'},
+ {id:'b10',title:'레이저 손 흔들기',desc:'패드를 만지지 않고 화면 위로 손을 지나가게 해서 꺼요 (태블릿 앞 카메라로 감지).',el:['반응시간','협응력'],mode:'random',sensor:'laser',sens:5,taps:4,sec:30,cat:'두뇌'},
+ {id:'b11',title:'서킷 3세트',desc:'40초 동안 랜덤 터치, 20초 쉬고 다시! 3세트를 해요.',el:['심폐지구력','근지구력'],mode:'random',taps:10,sec:40,sets:3,rest:20,cat:'체력'},
+ {id:'b12',title:'지그재그 직접 짜기',desc:'1→4→2→5→3→6 지그재그로 켜져요. 30번 터치하면 끝나요.',el:['민첩성','스피드'],mode:'custom',taps:6,endBy:'count',count:30,cat:'스포츠',layout:'지그재그',prog:[{p:'1',c:'cyan'},{p:'4',c:'red'},{p:'2',c:'cyan'},{p:'5',c:'red'},{p:'3',c:'cyan'},{p:'6',c:'red'}]}];
+const trMine=()=>store.get('mts-trains',[]);
+const trFull=t=>Object.assign(trDef(),JSON.parse(JSON.stringify(t)));
+function trAll(){return [...TR_BASE.map(t=>Object.assign(trFull(t),{base:1})),...trMine().map(trFull)]}
+const trFav=()=>store.get('mts-trfav',[]);
+const trDur=t=>(+t.min||0)*60+(+t.sec||0);
+function trEndTxt(t){const d=trDur(t),ds=d>=60?`${Math.floor(d/60)}분${d%60?' '+d%60+'초':''}`:d+'초';return t.endBy==='count'?`${t.count}회`:t.endBy==='both'?`${ds}/${t.count}회`:ds}
+function trNeedP(t){return ['reversi','comp'].includes(t.mode)?Math.max(2,t.players):t.mode==='custom'?1:t.players}
+function trCode(t){const o=Object.assign({},t);delete o.base;return 'MTP1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function trParse(c){try{const m=String(c).trim().match(/MTP1:([A-Za-z0-9+/=]+)/);if(!m)return null;const o=JSON.parse(decodeURIComponent(escape(atob(m[1]))));return o&&o.title?trFull(o):null}catch(e){return null}}
+
+const PH={rm:null,code:'',pads:{},tab:'list',f:{cat:'전체',fav:0,my:0,mode:'',pl:'',el:''},tr:null,ed:null,st:'idle',lit:{},ls:{},s:0,r:'',fresh:new Set(),G:[],pg:{},timer:null,keep:null,offs:[],sets:[],set:1};
+function phPadList(){const c={};if(PH.rm)PH.rm.peers().forEach(p=>{const n=p.presence&&+p.presence.pad;if(n)c[n]=(c[n]||0)+1});PH.pads=c;return Object.keys(c).map(Number).sort((a,b)=>a-b)}
+function phSeg(id,opts,cur,attr=''){return `<div class="seg" id="${id}" ${attr}>${opts.map(([v,t])=>`<button type="button" data-v="${esc(String(v))}" aria-pressed="${String(v)===String(cur)}">${t}</button>`).join('')}</div>`}
+const dotC=c=>`<i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${PADC[c]};vertical-align:-2px;margin-right:4px;border:1px solid #fff4"></i>`;
+
+function vPads(){if(PH.rm){phView();return}
+  view.innerHTML=`${back()}<h2>태블릿 패드 모드</h2><p class="mut">태블릿·휴대폰을 실제 모션탭 패드처럼 써요. 방을 만들고, 각 태블릿에서 QR을 찍어 패드 번호를 고르면 이 화면에 연결돼요. 최대 ${PAD_MAX}대, 모둠마다 방을 따로 만들 수 있어요.</p>
+  <div class="panel"><div class="btns"><button class="btn pri" type="button" id="phMk">${ico('play')}패드 방 만들기</button></div><p class="mut small" id="phMsg"></p></div>`;
+  $('#phMk').onclick=async()=>{const b=$('#phMk');b.disabled=true;b.textContent='방을 만드는 중…';
+    try{const api=await padApi();const code=lvCode();const rm=await api.join('pad-'+code);Object.assign(PH,{rm,code,st:'idle',lit:{},ls:{},s:0,r:Math.random().toString(36).slice(2,7)});
+      rm.presence({host:1});PH.offs.push(rm.onPeers(()=>phDraw()));PH.offs.push(rm.on('hello',()=>phSend()));PH.offs.push(rm.on('h',m=>phHit(m.data)));
+      PH.keep=setInterval(()=>{phSend();if(PH.st==='idle'||PH.st==='end')phDraw()},2500);phView()}
+    catch(e){b.disabled=false;b.innerHTML=ico('play')+'패드 방 만들기';$('#phMsg').textContent=e.message==='nocfg'?'배포·설정에서 실시간 연결(Supabase)을 먼저 넣어 주세요.':'방을 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'}}}
+function phClose(){phStopAll();clearInterval(PH.keep);PH.offs.forEach(f=>{try{f()}catch(e){}});PH.offs=[];const r=PH.rm;PH.rm=null;if(r)r.leave().catch(()=>{});PH.st='idle'}
+function phView(){const url=padUrl(PH.code);
+  view.innerHTML=`${back()}<h2>태블릿 패드 모드</h2>
+  <div class="panel" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center"><div><div class="mut small">패드 방 번호</div><div class="phcode">${PH.code}</div><p class="mut small" style="max-width:340px;overflow-wrap:anywhere">태블릿에서 QR을 찍거나 아래 주소로 들어가 패드 번호를 고르세요.<br><b>${esc(url)}</b></p><button class="btn" type="button" id="phClose">방 닫기</button></div><div id="phQr" style="width:200px"></div></div>
+  <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b id="phCnt">연결된 패드 0대</b><span class="btns" style="margin:0"><button class="btn" type="button" id="phId">번호 확인 (모두 켜기)</button></span></div><div class="phgrid" id="phGrid" style="margin-top:10px"></div><p class="mut small" id="phWarn" style="margin-bottom:0"></p></div>
+  <div id="phMain"></div>`;
+  qr($('#phQr'),url,'');$('#phClose').onclick=()=>{phClose();vPads()};
+  $('#phId').onclick=()=>{if(['play','cd','rest'].includes(PH.st))return;PH.st='id';phSend();phDraw();setTimeout(()=>{if(PH.st==='id'){PH.st='idle';phSend();phDraw()}},2500)};
+  cleanups.push(()=>{if(['play','cd','rest'].includes(PH.st))phFinish()});
+  phMain();phDraw()}
+function phDraw(){const g=$('#phGrid');if(!g)return;const list=phPadList();
+  $('#phCnt').textContent=`연결된 패드 ${list.length}대`;const top=Math.min(PAD_MAX,Math.max(10,list.length?list[list.length-1]:0));
+  let h='';for(let i=1;i<=top;i++){const c=PH.pads[i],L=PH.lit[i];const col=PH.st==='id'&&c?PADC.white:L?PADC[L]:'';const gi=PH.pg[i];
+    h+=`<div class="pt${c?' c':''}${col?' l':''}${(PH.pads[i]||0)>1?' dup':''}"${col?` style="--pc:${col}"`:gi!=null&&PH.G[gi]&&PH.G.length>1?` style="outline:3px solid ${PADC[PH.G[gi].col]}66;outline-offset:2px"`:''}>${i}</div>`}
+  g.innerHTML=h;const w=$('#phWarn');if(w){const dup=list.filter(n=>PH.pads[n]>1);w.textContent=dup.length?`같은 번호 패드가 있어요: ${dup.join(', ')}번. 태블릿 번호를 다르게 바꿔 주세요.`:list.length?'':'아직 연결된 패드가 없어요. 태블릿에서 QR을 찍어 주세요.'}}
+function phMain(){const m=$('#phMain');if(!m)return;
+  if(['play','cd','rest'].includes(PH.st)){phRunView();return}
+  m.innerHTML=`<div class="seg" id="phTab" style="margin:4px 0 10px"><button type="button" data-v="list" aria-pressed="${PH.tab==='list'}">훈련 목록</button><button type="button" data-v="make" aria-pressed="${PH.tab==='make'}">＋ 훈련 만들기</button>${PH.tr?`<button type="button" data-v="run" aria-pressed="${PH.tab==='run'}">▶ ${esc(PH.tr.title)}</button>`:''}</div><div id="phBody"></div>`;
+  $('#phTab').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='make'&&PH.tab!=='make')PH.ed=trDef();PH.tab=b.dataset.v;phMain()};
+  if(PH.tab==='make')trForm();else if(PH.tab==='run'&&PH.tr)phReady();else{PH.tab='list';trList()}}
+
+/* ---------- 훈련 목록 ---------- */
+function trList(){const F=PH.f,fav=trFav();let all=trAll();
+  const L=all.filter(t=>(F.cat==='전체'||t.cat===F.cat)&&(!F.fav||fav.includes(t.id))&&(!F.my||!t.base)&&(!F.mode||t.mode===F.mode)&&(!F.pl||String(trNeedP(t))===F.pl||(F.pl==='4'&&trNeedP(t)>=4))&&(!F.el||t.el.includes(F.el)));
+  $('#phBody').innerHTML=`<div class="panel">${phSeg('trCat',[['전체','전체'],...TR_CAT.map(c=>[c,c])],F.cat)}
+   <div class="btns" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="trFav" aria-pressed="${!!F.fav}">${F.fav?'♥':'♡'} 좋아요</button><button class="btn" type="button" id="trMy" aria-pressed="${!!F.my}">My</button>
+   <select id="trMode"><option value="">동작방식 전체</option>${Object.entries(PM).map(([k,v])=>`<option value="${k}"${F.mode===k?' selected':''}>${v[0]}</option>`).join('')}</select>
+   <select id="trPl"><option value="">플레이어 전체</option>${['1','2','3','4'].map(n=>`<option value="${n}"${F.pl===n?' selected':''}>${n}${n==='4'?'명 이상':'명'}</option>`).join('')}</select>
+   <select id="trEl"><option value="">운동요소 전체</option>${TR_EL.map(e=>`<option${F.el===e?' selected':''}>${e}</option>`).join('')}</select><button class="btn" type="button" id="trReset">초기화</button></div>
+   <p class="mut small">${L.length}개의 훈련이 있어요.</p>
+   <div class="trg">${L.map(t=>`<div class="trc" style="--c:${PADC[t.color||PLC[0]]}"><div style="display:flex;justify-content:space-between;gap:6px;align-items:start"><b style="font-size:18px">${esc(t.title)}</b><button class="ib" type="button" data-fav="${esc(t.id)}" aria-label="좋아요" style="width:36px;height:36px;color:${fav.includes(t.id)?'var(--red)':'inherit'}">${fav.includes(t.id)?'♥':'♡'}</button></div>
+     <div class="tags"><span class="tag">${esc(t.cat)}</span>${t.base?'':'<span class="tag" style="color:var(--amber)">My</span>'}<span class="tag">${PM[t.mode][0]}</span>${t.sensor==='laser'?'<span class="tag">레이저</span>':''}</div>
+     <p class="mut small" style="margin:6px 0">${esc(t.desc||'').slice(0,70)}</p>
+     <div style="display:flex;gap:12px;font-weight:700;font-size:14px;flex-wrap:wrap"><span>${t.sensor==='laser'?'레이저':'터치'}</span><span>👤 ${trNeedP(t)}</span><span>⏱ ${trEndTxt(t)}${t.sets>1?' ×'+t.sets+'세트':''}</span><span>◎ ${t.mode==='custom'?new Set(t.prog.flatMap(r=>phPads(r.p))).size:t.taps}개</span></div>
+     <div class="btns" style="margin-top:8px"><button class="btn pri" type="button" data-run="${esc(t.id)}">${ico('play')}선택</button><button class="btn" type="button" data-ed="${esc(t.id)}">${t.base?'복사해서 수정':'수정'}</button><button class="btn" type="button" data-cp="${esc(t.id)}">코드</button>${t.base?'':`<button class="btn" type="button" data-del="${esc(t.id)}">삭제</button>`}</div></div>`).join('')||'<p class="mut">조건에 맞는 훈련이 없어요.</p>'}</div>
+   <div class="field" style="margin-top:16px"><label for="trImp">다른 모둠·선생님이 보낸 훈련 코드 가져오기</label><div class="btns" style="margin:0"><input id="trImp" placeholder="MTP1:..." style="flex:1;min-width:200px"><button class="btn" type="button" id="trImpB">가져오기</button></div><p class="mut small" id="trMsg"></p></div></div>`;
+  const re=()=>trList();
+  $('#trCat').onclick=e=>{const b=e.target.closest('button');if(b){F.cat=b.dataset.v;re()}};
+  $('#trFav').onclick=()=>{F.fav=F.fav?0:1;re()};$('#trMy').onclick=()=>{F.my=F.my?0:1;re()};
+  $('#trMode').onchange=e=>{F.mode=e.target.value;re()};$('#trPl').onchange=e=>{F.pl=e.target.value;re()};$('#trEl').onchange=e=>{F.el=e.target.value;re()};
+  $('#trReset').onclick=()=>{PH.f={cat:'전체',fav:0,my:0,mode:'',pl:'',el:''};re()};
+  $('#trImpB').onclick=()=>{const t=trParse($('#trImp').value);if(!t){$('#trMsg').textContent='코드를 읽지 못했어요. MTP1: 로 시작하는 코드 전체를 붙여 넣어 주세요.';return}t.id='m'+Date.now().toString(36);const a=trMine();a.push(t);store.set('mts-trains',a);PH.f.my=1;re()};
+  $('#phBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const find=id=>all.find(t=>t.id===id);
+    if(b.dataset.fav){const f=trFav(),i=f.indexOf(b.dataset.fav);if(i>=0)f.splice(i,1);else f.push(b.dataset.fav);store.set('mts-trfav',f);re()}
+    else if(b.dataset.run){PH.tr=find(b.dataset.run);PH.tab='run';PH.sets=[];phMain()}
+    else if(b.dataset.ed){const t=trFull(find(b.dataset.ed));if(t.base){delete t.base;t.id='';t.title+=' (복사)'}PH.ed=t;PH.tab='make';phMain()}
+    else if(b.dataset.cp){const c=trCode(find(b.dataset.cp));try{navigator.clipboard.writeText(c).catch(()=>{})}catch(e){}$('#trImp').value=c;$('#trMsg').textContent='코드를 복사했어요. 다른 기기의 "코드 가져오기"에 붙여 넣으면 같은 훈련이 생겨요.'}
+    else if(b.dataset.del){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제';return}store.set('mts-trains',trMine().filter(t=>t.id!==b.dataset.del));re()}}}
+
+/* ---------- 훈련 만들기 (훈련 등록) ---------- */
+function trForm(){const t=PH.ed||(PH.ed=trDef());const sec=(h,body,help)=>`<div class="field"><span class="lb">${h}${help?` <span class="mut small" style="font-weight:400">· ${help}</span>`:''}</span>${body}</div>`;
+  const tog=(f,arr,cur)=>`<div class="seg" data-arr="${f}" style="flex-wrap:wrap">${arr.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cur.includes(v)}">${cur.includes(v)?'☑':'☐'} ${v}</button>`).join('')}</div>`;
+  const sg=(f,opts)=>phSeg('f_'+f,opts,t[f],`data-f="${f}"`);
+  const num=(f,min,max,step=1,w=90)=>`<input type="number" data-n="${f}" value="${esc(String(t[f]))}" min="${min}" max="${max}" step="${step}" style="width:${w}px">`;
+  const conn=phPadList().length;const P=trNeedP(t),per=t.mode==='reversi'?t.taps:Math.floor(t.taps/Math.max(1,P));
+  $('#phBody').innerHTML=`<div class="panel"><h3 style="margin-top:0">훈련 등록</h3>
+   ${sec('훈련 제목',`<input data-s="title" value="${esc(t.title)}" placeholder="제목을 입력하세요" maxlength="40">`)}
+   ${sec('훈련 방법',`<textarea data-s="desc" rows="3" placeholder="설명을 입력하세요 (모둠이 친구들에게 설명할 운동 방법)">${esc(t.desc)}</textarea>`)}
+   ${sec('운동 요소',tog('el',TR_EL,t.el))}
+   ${sec('센서 모드',sg('sensor',[['touch','터치'],['laser','레이저']]),t.sensor==='laser'?'태블릿에는 레이저 센서가 없어서, 앞 카메라로 화면 위 손·발 움직임을 감지해요 (카메라 허용 필요)':'화면 아무 곳이나 터치하면 인식돼요')}
+   ${sec('센서 민감도',`<div style="display:flex;align-items:center;gap:10px"><span>Min</span><input type="range" data-n="sens" min="1" max="10" value="${t.sens}" style="flex:1"><span>Max</span><b style="font-size:26px;min-width:30px;text-align:center" id="fSens">${t.sens}</b></div>`,t.sensor==='laser'?'높을수록 작은 움직임에도 반응':'낮을수록 조금 더 오래 눌러야 인식 (실수 터치 방지)')}
+   ${sec('센서터치 신체부위',`<select data-s="body">${TR_BODY.map(([v,n])=>`<option value="${v}"${t.body===v?' selected':''}>${n}</option>`).join('')}</select>`,'패드 화면에 "발로 터치"처럼 표시돼요')}
+   ${sec('운동 시간',sg('endBy',[['time','시간'],['count','터치 수'],['both','시간/터치 수']])+`<div class="btns" style="margin-top:6px;align-items:center">${t.endBy!=='count'?`${num('min',0,100)} 분 ${num('sec',0,59)} 초`:''}${t.endBy!=='time'?` 터치 ${num('count',1,999)} 회`:''}</div>`,t.endBy==='both'?'시간이 끝나거나 터치 수를 채우면 끝':'')}
+   ${sec('쉬는 시간 · 세트 수',`<div class="btns" style="margin:0;align-items:center">쉬는 시간 <select data-sn="rest">${[0,5,10,15,20,30,45,60,90,120].map(v=>`<option value="${v}"${+t.rest===v?' selected':''}>${v}초</option>`).join('')}</select> 세트 수 <select data-sn="sets">${[1,2,3,4,5,6,8,10].map(v=>`<option value="${v}"${+t.sets===v?' selected':''}>${v}회</option>`).join('')}</select></div>`)}
+   ${sec('빛 유지시간',sg('hold',[[0,'무제한'],[1,'시간']])+(+t.hold?`<div class="btns" style="margin-top:6px;align-items:center">${num('holdS',0.3,10,0.1)} 초 안에 못 누르면 실수로 넘어가요</div>`:''))}
+   ${sec('지연 시간',sg('delay',[['none','없음'],['fix','지연시간 FIX'],['rand','지연시간 랜덤']])+(t.delay==='fix'?`<div class="btns" style="margin-top:6px;align-items:center">터치 후 ${num('dfix',0.1,10,0.1)} 초 뒤에 다음 불</div>`:t.delay==='rand'?`<div class="btns" style="margin-top:6px;align-items:center">${num('dmin',0,10,0.1)} ~ ${num('dmax',0.1,10,0.1)} 초 사이 랜덤</div>`:''),'터치한 뒤 다음 불이 켜질 때까지')}
+   ${sec('동작방식',sg('mode',Object.entries(PM).map(([k,v])=>[k,v[0]])),PM[t.mode][1])}
+   ${t.mode==='custom'?'<div id="phCusF"></div>':`<div class="btns" style="align-items:center;margin:4px 0 12px">탭 개수 ${num('taps',1,PAD_MAX)} 개 · 플레이어 수 <select data-sn="players">${[1,2,3,4,5,6].map(v=>`<option value="${v}"${+t.players===v?' selected':''}>${v}명</option>`).join('')}</select> · 플레이어당 탭 수 <b>${per}개</b></div>
+     <p class="mut small" style="margin-top:-6px">${['reversi','comp'].includes(t.mode)&&t.players<2?'이 방식은 플레이어 2명 이상으로 진행돼요. ':''}${t.players>1&&t.mode!=='reversi'?`플레이어마다 패드 ${per}개를 맡고 자기 색(${PLC.slice(0,P).map(c=>PADCN[c]).join('·')})으로 켜져요. 패드 번호 순서대로 나눠요. `:''}지금 연결된 패드 ${conn}대</p>`}
+   ${['shuffle','pick'].includes(t.mode)?sec(t.mode==='pick'?'한꺼번에 켜지는 패드 수 (정답 1개 + 다른 색)':'한꺼번에 켜지는 패드 수',sg('k',[[2,'2개'],[3,'3개'],[4,'4개'],[5,'5개'],[6,'6개']])):''}
+   ${t.mode==='pick'?sec('터치할 색',sg('pick',['green','red','blue','yellow','purple','cyan'].map(c=>[c,dotC(c)+PADCN[c]]))):''}
+   ${sec('설치 형태',`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><select data-s="layout">${TR_LAY.map(v=>`<option${t.layout===v?' selected':''}>${v}</option>`).join('')}</select>${phLayoutSvg(t,150)}</div>`)}
+   ${sec('탭 불빛 색상 설정',`<div class="seg" data-f="color" id="f_color" style="flex-wrap:wrap"><button type="button" data-v="" aria-pressed="${!t.color}">미설정</button>${PCOL.map(c=>`<button type="button" data-v="${c}" aria-pressed="${t.color===c}">${dotC(c)}${PADCN[c]}</button>`).join('')}</div>`,'미설정이면 방식에 맞는 기본 색 (플레이어가 여럿이면 플레이어 색)')}
+   ${sec('동영상',`<input data-s="video" value="${esc(t.video)}" placeholder="운동설명 동영상 URL 주소를 입력하세요 (유튜브 등)">`)}
+   ${sec('카테고리',phSeg('f_cat',TR_CAT.map(c=>[c,c]),t.cat,'data-f="cat"'))}
+   ${sec('추천성별',phSeg('f_gender',[['전체','전체'],['남성','남성'],['여성','여성']],t.gender,'data-f="gender"'))}
+   ${sec('추천연령',tog('age',TR_AGE,t.age))}
+   <div class="btns"><button class="btn pri" type="button" id="trSave">저장</button><button class="btn" type="button" id="trSaveRun">${ico('play')}저장하고 바로 하기</button><button class="btn" type="button" id="trCancel">취소</button></div><p class="mut small" id="trFMsg"></p></div>`;
+  if(t.mode==='custom')phCus();
+  const B=$('#phBody');
+  B.onclick=e=>{const b=e.target.closest('button');if(!b)return;const sgx=b.closest('[data-f]'),ar=b.closest('[data-arr]');
+    if(sgx&&sgx.dataset.f){const f=sgx.dataset.f,v=b.dataset.v;t[f]=['hold','k'].includes(f)?+v:v;if(f==='mode'&&['reversi','comp'].includes(v)&&t.players<2)t.players=2;trForm();return}
+    if(ar){const a=t[ar.dataset.arr],v=b.dataset.v,i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);trForm();return}};
+  B.oninput=e=>{const x=e.target;if(x.dataset.s)t[x.dataset.s]=x.value;if(x.dataset.n){t[x.dataset.n]=+x.value;if(x.dataset.n==='sens')$('#fSens').textContent=x.value}};
+  B.onchange=e=>{const x=e.target;if(x.dataset.sn){t[x.dataset.sn]=+x.value;trForm()}else if(x.dataset.s==='layout'){t.layout=x.value;trForm()}else if(x.dataset.n==='taps'){t.taps=Math.max(1,Math.min(PAD_MAX,+x.value||1));trForm()}};
+  const save=()=>{const err=trCheck(t);if(err){$('#trFMsg').textContent=err;return null}if(!t.id)t.id='m'+Date.now().toString(36);const a=trMine().filter(x=>x.id!==t.id);const o=JSON.parse(JSON.stringify(t));delete o.base;a.push(o);store.set('mts-trains',a);return trFull(o)};
+  $('#trSave').onclick=()=>{const s=save();if(s){PH.tab='list';PH.f.my=1;PH.f.cat='전체';phMain()}};
+  $('#trSaveRun').onclick=()=>{const s=save();if(s){PH.tr=s;PH.tab='run';PH.sets=[];phMain()}};
+  $('#trCancel').onclick=()=>{PH.tab='list';phMain()}}
+function trCheck(t){if(!t.title.trim())return '훈련 제목을 입력해 주세요.';
+  if(t.endBy!=='count'&&trDur(t)<5)return '운동 시간은 5초 이상으로 해 주세요.';
+  if(t.endBy!=='time'&&!(t.count>=1))return '터치 수를 1회 이상으로 해 주세요.';
+  if(t.mode==='custom'){if(!t.prog.some(r=>phPads(r.p).length))return '순서 짜기에 패드 번호를 넣어 주세요.';return ''}
+  const P=trNeedP(t);if(t.mode!=='reversi'&&Math.floor(t.taps/P)<1)return `탭 개수(${t.taps})가 플레이어 수(${P})보다 적어요.`;
+  if(['home','pick'].includes(t.mode)&&Math.floor(t.taps/P)<2)return '이 방식은 플레이어당 탭이 2개 이상 필요해요.';
+  if(t.delay==='rand'&&t.dmax<t.dmin)return '랜덤 지연 시간의 최대값이 최소값보다 작아요.';return ''}
+function phPads(t){return [...new Set(String(t||'').split(/[^0-9]+/).map(Number).filter(n=>n>=1&&n<=PAD_MAX))]}
+const CUS_TPL=[
+ ['동서남북 4개','패드 4개를 북·동·남·서에 놓고 가운데에 서요',[['1','red'],['3','red'],['2','blue'],['4','blue'],['1','red'],['2','blue'],['3','red'],['4','blue']],'동서남북(십자)'],
+ ['동서남북 + 가운데 홈 5개','가운데 1번(홈)을 찍고 방향 패드를 찍고 다시 홈으로',[['1','yellow'],['2','cyan'],['1','yellow'],['3','cyan'],['1','yellow'],['4','cyan'],['1','yellow'],['5','cyan']],'동서남북(십자)'],
+ ['일자 왕복 5개','일자로 놓고 1→5까지 갔다가 다시 돌아와요',[['1','cyan'],['2','cyan'],['3','cyan'],['4','cyan'],['5','red'],['4','green'],['3','green'],['2','green']],'일자'],
+ ['지그재그 6개','두 줄로 엇갈리게 놓고 지그재그로 이동해요',[['1','cyan'],['4','red'],['2','cyan'],['5','red'],['3','cyan'],['6','red']],'지그재그'],
+ ['양손 동시 4개','두 개가 동시에 켜져요. 양손(또는 손·발)으로 함께 터치!',[['1,3','purple'],['2,4','green'],['1,2','purple'],['3,4','green']],'사각형'],
+ ['원 한 바퀴 8개','원으로 놓고 시계 방향으로 돌아요',[['1','cyan'],['2','cyan'],['3','cyan'],['4','cyan'],['5','cyan'],['6','cyan'],['7','cyan'],['8','cyan']],'원']];
+function phCus(){const box=$('#phCusF');if(!box)return;const t=PH.ed;const pr=t.prog;clearInterval(PH.cusAnim);
+  box.innerHTML=`<div class="field" style="background:#2ee6ff0d;border:1px solid #2ee6ff33;border-radius:14px;padding:12px">
+   <span class="lb">💡 직접 짜기는 이렇게 만들어요</span>
+   <ol style="margin:6px 0 10px;padding-left:20px;display:grid;gap:4px;font-size:15px"><li>패드(태블릿)를 바닥에 놓아요. 태블릿 화면의 <b>패드 번호</b>가 곧 위치예요.</li><li><b>한 줄 = 불이 한 번 켜지는 것</b>이에요. 칸에 켤 패드 번호를 적고, 오른쪽 동그라미로 색을 골라요.</li><li>학생이 그 패드를 터치하면 <b>다음 줄</b>이 켜져요. 마지막 줄 다음엔 처음부터 반복해요.</li><li>"2,4"처럼 쉼표로 쓰면 <b>두 개가 동시에</b> 켜지고, 둘 다 터치해야 넘어가요.</li></ol>
+   <span class="lb">처음이면 예시를 눌러 보세요 (눌러서 고친 뒤 저장하면 돼요)</span>
+   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:6px">${CUS_TPL.map((x,i)=>`<button type="button" class="btn" data-tpl="${i}" style="display:block;text-align:left;height:auto;padding:10px 12px;white-space:normal"><b>${x[0]}</b><br><span class="mut small" style="font-weight:400">${x[1]}</span><br><span class="small" style="font-weight:600;color:#2ee6ff">${x[2].map(r=>r[0]).join(' → ')}</span></button>`).join('')}</div></div>
+   <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0"><div id="cusSvg">${phLayoutSvg(t,170)}</div><div><button class="btn pri" type="button" id="cusPlay">▶ 순서 미리 보기</button><p class="mut small" id="cusNow" style="max-width:260px">버튼을 누르면 위에서부터 어떤 패드가 무슨 색으로 켜지는지 그림으로 보여 줘요.</p></div></div>
+   <div class="field"><span class="lb">순서 짜기 (위에서부터 차례로 켜져요)</span><div id="phRows" style="display:grid;gap:6px">${pr.map((r,i)=>`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="width:26px">${i+1}</b><input data-ci="${i}" value="${esc(r.p)}" inputmode="numeric" placeholder="패드 번호 예: 3 또는 3,7" style="flex:1;min-width:120px"><span style="display:flex;gap:4px">${PCOL.map(c=>`<button type="button" data-ri="${i}" data-c="${c}" aria-pressed="${r.c===c}" aria-label="${PADCN[c]}" title="${PADCN[c]}" style="width:34px;height:34px;border-radius:50%;cursor:pointer;background:${PADC[c]};border:${r.c===c?'3px solid #fff;box-shadow:0 0 0 3px '+PADC[c]+',0 0 12px '+PADC[c]:'2px solid #ffffff22;opacity:.45'}"></button>`).join('')}</span><button class="btn" type="button" data-rdel="${i}" aria-label="${i+1}번째 줄 지우기">✕</button></div>`).join('')}</div>
+   <div class="btns"><button class="btn" type="button" id="phAdd">+ 한 줄 추가</button><button class="btn" type="button" id="phFill">연결된 패드 번호 순으로 채우기</button><button class="btn" type="button" id="phRnd">무작위로 섞기</button></div>
+   ${phSeg('phLoop',[[1,'끝까지 하면 처음부터 반복'],[0,'한 번만 하고 끝']],t.loop)}</div>`;
+  box.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.tpl){const x=CUS_TPL[+b.dataset.tpl];t.prog=x[2].map(([p,c])=>({p,c}));t.layout=x[3];t.loop=1;if(!t.title)t.title=x[0];trForm();setTimeout(()=>{const pl=$('#cusPlay');if(pl){pl.scrollIntoView({behavior:'smooth',block:'center'});pl.click()}},50);return}
+    if(b.id==='cusPlay'){clearInterval(PH.cusAnim);let i=0;const rows=$$('#phRows>div');const step=()=>{if(!$('#cusSvg')){clearInterval(PH.cusAnim);return}if(i>=pr.length){clearInterval(PH.cusAnim);$('#cusSvg').innerHTML=phLayoutSvg(t,170);rows.forEach(r=>r.style.outline='');$('#cusNow').textContent='끝! 반복을 고르면 다시 처음부터 켜져요.';return}
+      const r=pr[i],hl={};phPads(r.p).forEach(n=>hl[n]=r.c);$('#cusSvg').innerHTML=phLayoutSvg(t,170,hl);rows.forEach((el,j)=>el.style.outline=j===i?'2px solid '+PADC[r.c]:'');$('#cusNow').innerHTML=`<b>${i+1}번째 줄</b>: ${phPads(r.p).join(', ')||'?'}번 패드 ${dotC(r.c)}${PADCN[r.c]}`;i++};step();PH.cusAnim=setInterval(step,900);return}
+    if(b.dataset.c){pr[+b.dataset.ri].c=b.dataset.c;phCus()}else if(b.dataset.rdel){pr.splice(+b.dataset.rdel,1);if(!pr.length)pr.push({p:'1',c:'cyan'});phCus()}
+    else if(b.id==='phAdd'){pr.push({p:'',c:'cyan'});phCus()}else if(b.id==='phFill'){const l=phPadList();if(l.length){t.prog=l.map((n,i)=>({p:String(n),c:PCOL[i%6]}));phCus()}}
+    else if(b.id==='phRnd'){pr.sort(()=>Math.random()-.5);phCus()}else if(b.closest('#phLoop')){t.loop=+b.dataset.v;phCus()}};
+  box.oninput=e=>{e.stopPropagation();const x=e.target;if(x.dataset.ci)pr[+x.dataset.ci].p=x.value}}
+function phLayoutSvg(t,w,hl){const n=Math.max(1,Math.min(PAD_MAX,t.mode==='custom'?Math.max(1,...t.prog.flatMap(r=>phPads(r.p))):t.taps)),P=t.mode==='reversi'||t.mode==='custom'?1:trNeedP(t),per=Math.max(1,Math.floor(n/P));
+  const pos=[];const L=t.layout;
+  for(let i=0;i<n;i++){let x,y;
+    if(L==='동서남북(십자)'){if(i===0&&n%4===1){x=50;y=50}else{const k=n%4===1?i-1:i,arm=k%4,d=Math.floor(k/4)+1,step=Math.min(20,40/Math.ceil((n-(n%4===1?1:0))/4));const D=d*step;x=50+[0,D,0,-D][arm];y=50+[-D,0,D,0][arm]}}
+    else if(L==='원'){const a=-Math.PI/2+i/n*Math.PI*2;x=50+38*Math.cos(a);y=50+38*Math.sin(a)}
+    else if(L==='일자'){x=n===1?50:8+i*(84/(n-1));y=50}
+    else if(L==='두 줄'){const h=Math.ceil(n/2),r=i<h?0:1,j=r?i-h:i;x=h===1?50:10+j*(80/(h-1));y=r?70:30}
+    else if(L==='지그재그'){x=n===1?50:8+i*(84/(n-1));y=i%2?68:32}
+    else if(L==='사각형'){const c=Math.ceil(Math.sqrt(n)),r=Math.floor(i/c),j=i%c,rows=Math.ceil(n/c);x=c===1?50:12+j*(76/(c-1));y=rows===1?50:12+r*(76/(rows-1))}
+    else{x=10+((i*37)%80);y=12+((i*53)%76)}pos.push([x,y])}
+  const rr=Math.max(3.2,Math.min(8,40/Math.sqrt(n)));
+  const lab=L==='동서남북(십자)'?'<text x="50" y="6" font-size="5" text-anchor="middle" fill="#9fb3e8">북</text><text x="50" y="99" font-size="5" text-anchor="middle" fill="#9fb3e8">남</text><text x="97" y="52" font-size="5" text-anchor="middle" fill="#9fb3e8">동</text><text x="3" y="52" font-size="5" text-anchor="middle" fill="#9fb3e8">서</text>':'';
+  return `<svg viewBox="0 0 100 100" width="${w}" height="${w}" style="background:#0a1024;border-radius:12px;border:1px solid #ffffff22" aria-label="설치 형태 ${esc(L)}">${lab}${pos.map(([x,y],i)=>{const g=Math.min(P-1,Math.floor(i/per));const c=P>1?PADC[PLC[g]]:PADC[t.color||'cyan'];return `<circle cx="${x}" cy="${y}" r="${rr}" fill="${hl&&hl[i+1]?PADC[hl[i+1]]:'#111'}" stroke="${c}" stroke-width="1.6"/><text x="${x}" y="${y+rr*.38}" font-size="${rr}" text-anchor="middle" fill="${hl&&hl[i+1]?'#000':'#fff'}" font-weight="700">${i+1}</text>`}).join('')}</svg>`}
+
+/* ---------- 진행 준비 화면 ---------- */
+function phReady(){const t=PH.tr;const conn=phPadList().length;const yt=t.video&&/^https?:\/\//.test(t.video)?t.video:'';
+  $('#phBody').innerHTML=`<div class="panel"><div style="display:flex;gap:16px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><h3 style="margin:0 0 6px">${esc(t.title)}</h3>
+   <div class="tags"><span class="tag">${esc(t.cat)}</span><span class="tag">${PM[t.mode][0]}</span><span class="tag">${t.sensor==='laser'?'레이저':'터치'} · 민감도 ${t.sens}</span><span class="tag">${BODYN[t.body]||'손'}</span>${t.el.map(e=>`<span class="tag">${esc(e)}</span>`).join('')}</div>
+   <p style="white-space:pre-wrap">${esc(t.desc||'')}</p>
+   <table><tbody><tr><td>운동 시간</td><td>${trEndTxt(t)}${t.sets>1?` × ${t.sets}세트 (쉬는 시간 ${t.rest}초)`:''}</td></tr><tr><td>플레이어</td><td>${trNeedP(t)}명${t.mode!=='custom'?` · 탭 ${t.taps}개`:''}</td></tr><tr><td>빛 유지</td><td>${+t.hold?t.holdS+'초':'무제한'}</td></tr><tr><td>지연 시간</td><td>${t.delay==='fix'?t.dfix+'초':t.delay==='rand'?`${t.dmin}~${t.dmax}초 랜덤`:'없음'}</td></tr>${t.mode==='pick'?`<tr><td>터치할 색</td><td>${dotC(t.pick)}${PADCN[t.pick]}</td></tr>`:''}<tr><td>추천</td><td>${esc(t.gender)}${t.age.length?' · '+t.age.map(esc).join(', '):''}</td></tr></tbody></table>
+   ${yt?`<p><a class="btn" href="${esc(yt)}" target="_blank" rel="noopener">${ico('play')}운동 설명 영상 보기</a></p>`:''}</div>
+   <div><div class="mut small" style="margin-bottom:4px">설치 형태: ${esc(t.layout)}</div>${phLayoutSvg(t,220)}</div></div>
+   <div class="btns"><button class="btn pri" type="button" id="phGo" style="font-size:20px;padding:14px 26px">${ico('play')}시작</button><button class="btn" type="button" id="phEd">설정 바꾸기</button></div><p class="mut small" id="phGoMsg">연결된 패드 ${conn}대</p></div><div id="phRes"></div>`;
+  $('#phGo').onclick=phStart;$('#phEd').onclick=()=>{const c=trFull(PH.tr);if(c.base){delete c.base;c.id='';c.title+=' (복사)'}PH.ed=c;PH.tab='make';phMain()};
+  if(PH.st==='end'&&PH.sets.length)phResult()}
+
+/* ---------- 엔진 ---------- */
+function phSend(x){if(!PH.rm)return;const L={};Object.entries(PH.lit).forEach(([p,c])=>L[p]=[c,PH.ls[p]]);const t=PH.tr||trDef();
+  const tx=PH.st==='rest'?`쉬는 시간 · 다음 ${PH.set+1}세트`:PH.st==='play'?(t.mode==='pick'?`${PADCN[t.pick]} 패드만 터치!`:t.mode==='comp'?'내 색이 켜지면 터치!':t.mode==='reversi'?'내 색으로 뒤집어라!':''):PH.st==='end'?PH.endTx||'':'';
+  PH.rm.emit('L',{r:PH.r,s:PH.s,st:PH.st,cd:PH.cd,L,x:x||null,tx,cfg:{sn:t.sensor,se:t.sens,b:t.body}}).catch(()=>{})}
+function phCommit(x){PH.s++;Object.keys(PH.lit).forEach(p=>{if(PH.fresh.has(+p)||!PH.ls[p])PH.ls[p]=PH.s});Object.keys(PH.ls).forEach(p=>{if(!PH.lit[p])delete PH.ls[p]});PH.fresh.clear();phSend(x);phDraw()}
+function phPickR(arr,not){const a=arr.filter(n=>!(not||[]).includes(n));return a.length?a[ri(a.length)]:arr[ri(arr.length)]}
+
+function gClear(g){g.pads.forEach(p=>delete PH.lit[p])}
+function gLight(g,map){gClear(g);Object.entries(map).forEach(([p,c])=>{PH.lit[p]=c;PH.fresh.add(+p)});g.at=Date.now()}
+function phStopAll(){clearInterval(PH.timer);clearInterval(PH.cdIv);(PH.G||[]).forEach(g=>clearTimeout(g.wt))}
+function phStart(){const t=PH.tr,list=phPadList(),msg=$('#phGoMsg');const P=trNeedP(t);let used;
+  let skip='';if(t.mode==='custom'){const need=[...new Set(t.prog.flatMap(r=>phPads(r.p)))];const miss=need.filter(n=>!list.includes(n));const prog=t.prog.map(r=>({p:phPads(r.p).filter(n=>list.includes(n)).join(','),c:r.c})).filter(r=>r.p);if(!prog.length){msg.textContent=`순서에 있는 패드(${need.join(', ')}번)가 하나도 연결되지 않았어요.`;return}if(miss.length)skip=`${miss.join(', ')}번 패드는 연결되지 않아서 빼고 진행해요.`;PH.tr0=t;PH.tr=Object.assign({},t,{prog});used=need.filter(n=>list.includes(n))}
+  else{const mn=t.mode==='reversi'?2:P*(['home','pick'].includes(t.mode)?2:1);if(list.length<mn){msg.textContent=`이 훈련은 패드가 ${mn}대 이상 연결돼야 해요. (지금 ${list.length}대)`;return}used=list.slice(0,Math.min(t.taps,list.length))}
+  audio();PH.used=used;PH.G=[];PH.pg={};
+  if(t.mode==='custom'||t.mode==='reversi'){PH.G=[{pads:used,col:t.color||'cyan'}]}
+  else{const per=Math.floor(used.length/P);for(let i=0;i<P;i++)PH.G.push({pads:used.slice(i*per,(i+1)*per),col:P>1?PLC[i]:(t.color||(t.mode==='home'?'cyan':'cyan'))})}
+  PH.G.forEach((g,i)=>{g.i=i;g.pads.forEach(p=>PH.pg[p]=i)});
+  PH.short=skip||(t.mode!=='custom'&&used.length<t.taps?`연결된 패드가 ${used.length}대라서 탭 ${used.length}개로 진행해요.`:'');
+  PH.sets=[];PH.set=1;PH.r=Math.random().toString(36).slice(2,7);PH.s=0;phCountdown()}
+function phCountdown(){PH.lit={};PH.ls={};PH.st='cd';PH.cd=3;phRunView();phSend();tone(660,'square',.15,.25);let c=3;clearInterval(PH.cdIv);
+  PH.cdIv=setInterval(()=>{c--;if(!PH.rm){clearInterval(PH.cdIv);return}if(c>0){PH.cd=c;phSend();phBig();tone(660,'square',.15,.25)}else{clearInterval(PH.cdIv);phRun()}},1000)}
+function phRun(){const t=PH.tr;PH.st='play';PH.cd=0;PH.t0=Date.now();tone(990,'square',.3,.3);
+  PH.G.forEach(g=>Object.assign(g,{sc:{hit:0,miss:0,rts:[],per:{},sets:0},last:0,seq:-1,away:false,wait:false,at:0}));
+  PH.G.forEach(g=>phGNext(g));phCommit();phRunView();clearInterval(PH.timer);PH.timer=setInterval(phTick,100)}
+function phGNext(g){const t=PH.tr,m=t.mode,L=g.pads,P=PH.G.length;
+  if(m==='random'||m==='comp'){g.last=phPickR(L,[g.last]);gLight(g,{[g.last]:g.col})}
+  else if(m==='sequence'){g.seq=(g.seq+1)%L.length;gLight(g,{[L[g.seq]]:g.col})}
+  else if(m==='home'){g.away=!g.away;const home=L[0];if(g.away){g.last=phPickR(L,[home,g.last]);gLight(g,{[g.last]:g.col})}else gLight(g,{[home]:P>1?g.col:(g.col==='yellow'?'white':'yellow')})}
+  else if(m==='shuffle'){const k=Math.min(t.k,L.length);const cs=shuf(PLC);const lit={};shuf(L).slice(0,k).forEach((p,i)=>lit[p]=P>1||t.color?g.col:cs[i%6]);gLight(g,lit)}
+  else if(m==='pick'){const k=Math.max(2,Math.min(t.k,L.length,6));const others=shuf(PCOL.filter(c=>c!==t.pick));const lit={};shuf(L).slice(0,k).forEach((p,i)=>lit[p]=i===0?t.pick:others[(i-1)%others.length]);gLight(g,lit)}
+  else if(m==='reversi'){const n=trNeedP(t),cols=PLC.slice(0,n);const lit={};shuf(L).forEach((p,i)=>lit[p]=cols[i%n]);gLight(g,lit)}
+  else if(m==='custom'){g.seq++;if(g.seq>=t.prog.length){g.sc.sets++;if(t.loop)g.seq=0;else{gClear(g);setTimeout(phSetEnd,0);return}}const st=t.prog[g.seq],lit={};phPads(st.p).forEach(p=>lit[p]=st.c||g.col);gLight(g,lit)}}
+function phAdv(g){const t=PH.tr;const ms=t.delay==='fix'?t.dfix*1000:t.delay==='rand'?(t.dmin+Math.random()*Math.max(0,t.dmax-t.dmin))*1000:0;
+  if(!ms||t.mode==='reversi'){phGNext(g);return}gClear(g);g.wait=true;clearTimeout(g.wt);g.wt=setTimeout(()=>{g.wait=false;if(PH.st==='play'){phGNext(g);phCommit()}},ms)}
+function phTick(){if(PH.st!=='play')return;const t=PH.tr,el=Date.now()-PH.t0;
+  if(t.endBy!=='count'?el>=trDur(t)*1000:el>=600000){phSetEnd();return}
+  if(+t.hold&&!['reversi','shuffle'].includes(t.mode)){let ch=false;PH.G.forEach(g=>{if(!g.wait&&g.at&&g.pads.some(p=>PH.lit[p])&&Date.now()-g.at>t.holdS*1000){g.sc.miss++;ch=true;phAdv(g)}});if(ch){tone(200,'sawtooth',.2,.2);phCommit()}}
+  phBig()}
+function phHit(d){if(PH.st!=='play'||!d)return;const p=+d.p;if(!PH.lit[p]||PH.ls[p]!==d.s)return;const t=PH.tr,m=t.mode,g=PH.G[PH.pg[p]];if(!g)return;const c=PH.lit[p],sc=g.sc;
+  if(m==='reversi'){const n=trNeedP(t),cols=PLC.slice(0,n);PH.lit[p]=cols[(cols.indexOf(c)+1)%n];PH.fresh.add(p);sc.hit++;sc.per[p]=(sc.per[p]||0)+1;tone(700,'triangle',.06,.12);phCommit();phBig();return}
+  const good=m!=='pick'||c===t.pick;
+  if(good){sc.hit++;if(d.rt>0&&d.rt<10000)sc.rts.push(d.rt);sc.per[p]=(sc.per[p]||0)+1;tone(880,'triangle',.08,.15)}else{sc.miss++;tone(200,'sawtooth',.2,.2)}
+  if(m==='shuffle'||m==='custom'){delete PH.lit[p];if(!g.pads.some(q=>PH.lit[q])){if(m==='shuffle')sc.sets++;phAdv(g)}}
+  else phAdv(g);
+  phCommit(good?null:[p]);
+  if(t.endBy!=='time'&&PH.G.some(x=>x.sc.hit>=t.count)){phSetEnd();return}phBig()}
+function phSetEnd(){if(PH.st!=='play')return;phStopAll();const t=PH.tr;
+  const rec={el:Date.now()-PH.t0,G:PH.G.map(g=>({col:g.col,...JSON.parse(JSON.stringify(g.sc))}))};
+  if(t.mode==='reversi'){const n=trNeedP(t);rec.rv=PLC.slice(0,n).map(c=>Object.values(PH.lit).filter(x=>x===c).length)}
+  PH.sets.push(rec);PH.lit={};
+  if(PH.set<t.sets){PH.st='rest';let left=Math.max(0,+t.rest);PH.cd=left;phCommit();phRunView();tone(523,'square',.2,.2);
+    const go=()=>{PH.set++;phCountdown()};if(!left){setTimeout(go,800);return}
+    PH.cdIv=setInterval(()=>{left--;PH.cd=left;if(!PH.rm){clearInterval(PH.cdIv);return}if(left<=0){clearInterval(PH.cdIv);go()}else{phSend();phBig();if(left<=3)tone(660,'square',.1,.2)}},1000)}
+  else phFinish(true)}
+function phTotals(){const t=PH.tr;const n=t.mode==='reversi'?trNeedP(t):PH.G.length;const T=[];
+  for(let i=0;i<n;i++){const o={col:t.mode==='reversi'?PLC[i]:(PH.sets[0]?PH.sets[0].G[i].col:PLC[i]),hit:0,miss:0,rts:[],per:{},sets:0,rv:0};
+    PH.sets.forEach(s=>{if(t.mode==='reversi'){o.rv+=s.rv?s.rv[i]:0}else{const g=s.G[i];if(!g)return;o.hit+=g.hit;o.miss+=g.miss;o.rts.push(...g.rts);o.sets+=g.sets;Object.entries(g.per).forEach(([p,v])=>o.per[p]=(o.per[p]||0)+v)}});
+    if(t.mode==='reversi'){const g=PH.sets.map(s=>s.G[0]);o.hit=g.reduce((a,x)=>a+(x?x.hit:0),0)}T.push(o)}
+  return T}
+function phFinish(done){phStopAll();if(!PH.rm)return;if(!done&&PH.st==='play'){PH.st='play';phSetEndForce()}
+  PH.st='end';PH.lit={};const T=phTotals(),t=PH.tr,key=t.mode==='reversi'?'rv':'hit';
+  if(T.length>1){const mx=Math.max(...T.map(o=>o[key])),w=T.filter(o=>o[key]===mx);PH.endTx=w.length>1?'무승부!':`${PADCN[w[0].col]} 승리!`}else PH.endTx=`끝! 성공 ${T[0]?T[0].hit:0}개`;
+  phCommit();tone(523,'square',.2,.25);tone(784,'square',.3,.25,.2);if(PH.tr0){PH.tr=PH.tr0;PH.tr0=null}PH.tab='run';phMain()}
+function phSetEndForce(){const t=PH.tr;const rec={el:Date.now()-PH.t0,G:PH.G.map(g=>({col:g.col,...JSON.parse(JSON.stringify(g.sc||{hit:0,miss:0,rts:[],per:{},sets:0}))}))};if(t.mode==='reversi'){const n=trNeedP(t);rec.rv=PLC.slice(0,n).map(c=>Object.values(PH.lit).filter(x=>x===c).length)}PH.sets.push(rec)}
+function phRunView(){const m=$('#phMain');if(!m)return;const t=PH.tr;
+  m.innerHTML=`<div class="panel"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><h3 style="margin:0">${esc(t.title)} <span class="mut small">${PM[t.mode][0]}${t.sets>1?` · ${PH.set}/${t.sets}세트`:''}</span></h3><button class="btn" type="button" id="phStop" style="background:var(--red);border-color:var(--red);color:#fff">그만하기</button></div>${PH.short?`<p class="mut small">${PH.short}</p>`:''}<div class="phbig" id="phBig"></div></div>`;
+  $('#phStop').onclick=()=>phFinish(false);phBig()}
+function phBig(){const b=$('#phBig');if(!b)return;const t=PH.tr;
+  if(PH.st==='cd'){b.innerHTML=`<div style="grid-column:1/-1"><span>${t.sets>1?PH.set+'세트 ':''}곧 시작</span><b style="font-size:90px">${PH.cd}</b></div>`;return}
+  if(PH.st==='rest'){b.innerHTML=`<div style="grid-column:1/-1"><span>쉬는 시간 · 다음 ${PH.set+1}세트</span><b style="font-size:90px;color:var(--amber)">${PH.cd}</b></div>`;return}
+  if(PH.st!=='play')return;const el=Date.now()-PH.t0,left=Math.max(0,trDur(t)*1000-el);
+  let h=t.endBy==='count'?`<div><span>걸린 시간</span><b>${(el/1000).toFixed(1)}</b></div><div><span>목표</span><b>${t.count}회</b></div>`:`<div><span>남은 시간</span><b>${(left/1000).toFixed(1)}</b></div>${t.endBy==='both'?`<div><span>목표</span><b>${t.count}회</b></div>`:''}`;
+  if(t.mode==='reversi'){const n=trNeedP(t),v=Object.values(PH.lit);PLC.slice(0,n).forEach(c=>h+=`<div style="border-color:${PADC[c]}"><span>${PADCN[c]} 패드</span><b style="color:${PADC[c]}">${v.filter(x=>x===c).length}</b></div>`)}
+  else PH.G.forEach(g=>{const sc=g.sc,avg=sc.rts.length?Math.round(sc.rts.reduce((a,b)=>a+b,0)/sc.rts.length):0;
+    h+=`<div style="border-color:${PH.G.length>1?PADC[g.col]:'var(--line)'}"><span>${PH.G.length>1?PADCN[g.col]+' 플레이어':'성공'}</span><b style="color:${PH.G.length>1?PADC[g.col]:PADC.green}">${sc.hit}</b><span>실수 ${sc.miss} · 평균 ${avg?avg+'ms':'-'}</span></div>`});
+  if(t.mode==='pick')h+=`<div style="border-color:${PADC[t.pick]}"><span>터치할 색</span><b style="color:${PADC[t.pick]}">${PADCN[t.pick]}</b></div>`;
+  b.innerHTML=h}
+function phResult(){const box=$('#phRes');if(!box||!PH.sets.length)return;const t=PH.tr,T=phTotals(),key=t.mode==='reversi'?'rv':'hit';const multi=T.length>1;
+  const rows=T.map(o=>{const avg=o.rts.length?Math.round(o.rts.reduce((a,b)=>a+b,0)/o.rts.length):0,best=o.rts.length?Math.min(...o.rts):0;return{o,avg,best}}).sort((a,b)=>b.o[key]-a.o[key]);
+  const tot=PH.sets.reduce((a,s)=>a+s.el,0);
+  box.innerHTML=`<div class="panel"><h3 style="margin-top:0">🏁 결과 · ${esc(t.title)}</h3><p style="font-size:22px;font-weight:800;margin:4px 0 10px">${esc(PH.endTx||'')}</p>
+   <div class="scroll"><table><thead><tr>${multi?'<th>순위</th><th>플레이어</th>':''}<th>${t.mode==='reversi'?'내 색 패드':'성공'}</th>${t.mode==='reversi'?'':'<th>실수</th><th>평균 반응</th><th>최고 반응</th>'}${t.mode==='custom'?'<th>한 바퀴</th>':''}${t.mode==='shuffle'?'<th>모두 끈 횟수</th>':''}</tr></thead><tbody>
+   ${rows.map((r,i)=>`<tr>${multi?`<td>${i+1}</td><td>${dotC(r.o.col)}${PADCN[r.o.col]}</td>`:''}<td><b>${r.o[key]}</b></td>${t.mode==='reversi'?'':`<td>${r.o.miss}</td><td>${r.avg?r.avg+'ms':'-'}</td><td>${r.best?r.best+'ms':'-'}</td>`}${['custom','shuffle'].includes(t.mode)?`<td>${r.o.sets}</td>`:''}</tr>`).join('')}</tbody></table></div>
+   <p class="mut small">${PH.sets.length}세트 · 운동한 시간 ${(tot/1000).toFixed(1)}초${PH.sets.length>1?' · 세트별 성공: '+PH.sets.map((s,i)=>`${i+1}세트 ${t.mode==='reversi'?(s.rv||[]).join(':'):s.G.map(g=>g.hit).join(':')}`).join(' / '):''}</p>
+   ${(()=>{const per={};T.forEach(o=>Object.entries(o.per).forEach(([p,v])=>per[p]=(per[p]||0)+v));const e=Object.entries(per).sort((a,b)=>b[1]-a[1]);return e.length?`<p class="mut small" style="margin-bottom:4px">패드별 터치 수</p><div style="display:flex;flex-wrap:wrap;gap:6px">${e.map(([p,n])=>`<span class="tag">${p}번 ${n}회</span>`).join('')}</div>`:''})()}</div>`}
 /* ================= 사용 방법 ================= */
 function vGuide(){const cap=[['효과음 (Web Audio)','지원','지원','첫 터치 후 소리 켜짐. 아이폰 무음 모드에서는 안 들림'],['진동','미지원','지원','아이폰은 웹 진동 불가 → 화면 깜빡임으로 대체'],['음성 읽기 (TTS)','지원','지원','기기에 음성이 없으면 글자로 대체'],['기울기 센서','권한 필요','대부분 지원','아티팩트 미리보기 안에서는 막힘 → 화면 드래그로 대체'],['멀티터치','지원','지원','양손·두 손가락·협력 게임'],['전체화면','제한적','지원','게임은 항상 화면을 꽉 채우는 모드로 실행'],['기록 저장','지원','지원','막힌 환경은 접속 중에만 유지 → 복사로 보관'],['파일 다운로드','확인 후 저장','확인 후 저장','저장 확인 창에서 허용. 안 되면 복사 버튼으로 대체']];
   const chk=[['효과음',!!(window.AudioContext||window.webkitAudioContext)],['진동',canVib()],['음성 읽기',canTTS()],['기울기 센서 (이벤트 수신)',SENS.ok],['기기 저장 (LocalStorage)',store.persist],['클립보드 복사',!!(navigator.clipboard&&navigator.clipboard.writeText)],['멀티터치 손가락 수',(navigator.maxTouchPoints||0)+'개']];
@@ -4349,10 +4760,11 @@ function vGuide(){const cap=[['효과음 (Web Audio)','지원','지원','첫 터
 /* ================= 라우터 ================= */
 function route(){cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[];view.onclick=null;const h=(location.hash||'#home').slice(1);
   if(h.startsWith('cat-')&&CATS[h.slice(4)])vCat(h.slice(4));
-  else ({...(BUILD==='admin'?{home:vAdmin,admin:vAdmin,'a-games':adGames,'a-bank':()=>adBank(0,0),'a-vid':adVid,'a-theory':adTheory,'a-share':adShare,'a-sport':()=>adSport(0)}:{}),subjects:vCenter,make:vMake,box:vBox,records:vRecords,guide:vGuide,live:vLive,join:vJoin,effects:vEffects,theory:()=>vLearn('theory'),learn:()=>vLearn('theory'),videos:()=>vLearn('video'),sports:()=>vLearn('sport')}[h]||vHome)();
-  const t={home:'',make:'나만의 게임 만들기',box:'보관함',records:'기록',guide:'사용 방법',subjects:'교과 게임센터',live:'실시간 대결',admin:'관리자 모드',join:'세트 참가',effects:'모션탭 효과'}[h];document.title='MOTION TAP STUDIO'+(t?' · '+t:'');scrollTo(0,0)}
+  else if(h==='pad'||h.startsWith('pad-'))vPad(h.slice(4));
+  else ({...(BUILD==='admin'?{home:vAdmin,admin:vAdmin,'a-games':adGames,'a-bank':()=>adBank(0,0),'a-vid':adVid,'a-theory':adTheory,'a-share':adShare,'a-sport':()=>adSport(0),pads:vPads}:{}),subjects:vCenter,make:vMake,box:vBox,records:vRecords,guide:vGuide,live:vLive,join:vJoin,effects:vEffects,theory:()=>vLearn('theory'),learn:()=>vLearn('theory'),videos:()=>vLearn('video'),sports:()=>vLearn('sport')}[h]||vHome)();
+  const t={home:'',make:'나만의 게임 만들기',box:'보관함',records:'기록',guide:'사용 방법',subjects:'교과 게임센터',live:'실시간 대결',admin:'관리자 모드',join:'세트 참가',pads:'태블릿 패드',effects:'모션탭 효과'}[h];document.title='MOTION TAP STUDIO'+(t?' · '+t:'');scrollTo(0,0)}
 addEventListener('hashchange',()=>{SQ.on=false;if(P.on){if(P.cfg&&P.cfg.battle&&location.hash==='#live')return;endGame()}route()});
-applyPrefs();if(BUILD==='admin'){document.title='MOTION TAP STUDIO 관리자';const bb=$('.brand b');if(bb)bb.insertAdjacentHTML('beforeend',' <em style="color:var(--amber)">ADMIN</em>')}route();if(BUILD!=='admin')showIntro();
+applyPrefs();if(BUILD==='admin'){document.title='MOTION TAP STUDIO 관리자';const bb=$('.brand b');if(bb)bb.insertAdjacentHTML('beforeend',' <em style="color:var(--amber)">ADMIN</em>')}route();if(BUILD!=='admin'&&!/^#pad/.test(location.hash))showIntro();
 }
 </script>
 </body>
