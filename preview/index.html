@@ -2773,7 +2773,9 @@ const SFX={
 const canVib=()=>typeof navigator.vibrate==='function';
 function vib(ms){if(!prefs.vib)return false;try{if(canVib()&&navigator.vibrate(ms))return true}catch(e){}return false}
 const canTTS=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
-function speak(text,lang='ko-KR'){if(!canTTS())return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=lang.startsWith('en')?(text.length<6?1.1:.85):1;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.replace('_','-').startsWith(lang.slice(0,2)));if(v)u.voice=v;speechSynthesis.speak(u);return true}catch(e){return false}}
+/* 카운트다운 목소리: 3,2,1 → Three Two One, 0 → Go! */
+function cdSay(n){const w=['Go!','One','Two','Three'][n];if(prefs.sfx&&w&&speak(w,'en-US'))return;n?SFX.tick():SFX.go()}
+function speak(text,lang='ko-KR'){if(!canTTS())return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=lang.startsWith('en')?(text.length<6?1.1:.85):1;const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.replace('_','-').startsWith(lang.slice(0,2)));const v=(lang.startsWith('en')&&(vs.find(v=>/natural|neural|google us|samantha|aria|jenny|guy|ava|allison/i.test(v.name)&&/US/i.test(v.lang))||vs.find(v=>/US/i.test(v.lang))))||vs[0];if(v)u.voice=v;speechSynthesis.speak(u);return true}catch(e){return false}}
 /* 배경음악: 짧은 루프를 Web Audio로 합성 */
 function bgm(on){try{if(on&&prefs.sfx)musStart('game');else if(MUS.style==='game')musStop(.4)}catch(e){}}
 /* ================= 테마·환경설정 ================= */
@@ -2868,8 +2870,8 @@ function info(t){$('#pInfo').textContent=t||''}
 function gameMusic(g,c){if(!c||c.free||c.bgm===false)return false;const m=g&&g.mod;if(m==='piano'||m==='rhythm')return false;if(c.listen||c.variant==='sound'||c.variant==='note')return false;return true}
 function scoreVal(){const s=P.stats;return P.cfg.wrong==='minus'?s.hit-s.fail:s.hit}
 function updScore(){$('#pScore').textContent=P.scoreText!=null?P.scoreText:scoreVal();if(P.cfg&&P.cfg.battle&&window.liveTick)liveTick()}
-function countdown(fn,label){let n=3;const tok=P.tok;ov.innerHTML=`<div><div style="color:#8ea0c8;font-weight:700;font-size:20px">${esc(label||'준비')}</div><div class="big">3</div></div>`;ov.classList.add('on');SFX.tick();
-  const it=setInterval(()=>{if(!P.on||P.tok!==tok){clearInterval(it);return}n--;if(n>0){$('.big',ov).textContent=n;SFX.tick()}else{clearInterval(it);$('.big',ov).textContent='GO';SFX.go();setTimeout(()=>{if(!P.on||P.tok!==tok)return;ov.classList.remove('on');fn()},350)}},800)}
+function countdown(fn,label){let n=3;const tok=P.tok;ov.innerHTML=`<div><div style="color:#8ea0c8;font-weight:700;font-size:20px">${esc(label||'준비')}</div><div class="big">3</div></div>`;ov.classList.add('on');cdSay(3);
+  const it=setInterval(()=>{if(!P.on||P.tok!==tok){clearInterval(it);return}n--;if(n>0){$('.big',ov).textContent=n;cdSay(n)}else{clearInterval(it);$('.big',ov).textContent='GO';cdSay(0);setTimeout(()=>{if(!P.on||P.tok!==tok)return;ov.classList.remove('on');fn()},350)}},800)}
 function startSet(){const c=P.cfg;P.started=true;P.setStart=ctx.now();if(!P.t0)P.t0=P.setStart;
   $$('.tgt,.half,.hscore,.key,.joy,.qbox,.mx',board).forEach(e=>e.remove());board.classList.remove('land');
   if(c.play==='relay')info(`${P.set}번 주자 차례`);
@@ -4851,10 +4853,10 @@ function phStart(){const t=PH.tr,list=phPadList(),msg=$('#phGoMsg');const P=trNe
   PH.G.forEach((g,i)=>{g.i=i;g.pads.forEach(p=>PH.pg[p]=i)});
   PH.short=skip||(t.mode!=='custom'&&used.length<t.taps?`연결된 패드가 ${used.length}대라서 탭 ${used.length}개로 진행해요.`:'');
   PH.sets=[];PH.set=1;PH.r=Math.random().toString(36).slice(2,7);PH.s=0;phCountdown()}
-function phSay(n){const w=['','One','Two','Three'][n];if(!prefs.sfx||!w||!speak(w,'en-US'))tone(660,'square',.15,.25)}
+function phSay(n){cdSay(n)}
 function phCountdown(){PH.lit={};PH.ls={};PH.st='cd';PH.cd=3;phRunView();phSend();phSay(3);let c=3;clearInterval(PH.cdIv);
   PH.cdIv=setInterval(()=>{c--;if(!PH.rm){clearInterval(PH.cdIv);return}if(c>0){PH.cd=c;phSend();phBig();phSay(c)}else{clearInterval(PH.cdIv);phRun()}},1000)}
-function phRun(){const t=PH.tr;PH.st='play';PH.cd=0;PH.t0=Date.now();tone(990,'square',.3,.3);
+function phRun(){const t=PH.tr;PH.st='play';PH.cd=0;PH.t0=Date.now();cdSay(0);
   PH.G.forEach(g=>Object.assign(g,{sc:{hit:0,miss:0,rts:[],per:{},sets:0},last:0,seq:-1,away:false,wait:false,at:0}));
   PH.G.forEach(g=>phGNext(g));phCommit();phRunView();clearInterval(PH.timer);PH.timer=setInterval(phTick,100)}
 function phGNext(g){const t=PH.tr,m=t.mode,L=g.pads,P=PH.G.length;
