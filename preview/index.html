@@ -234,7 +234,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .lvb.big .sc{font-size:34px}.lvb.big .nm{font-size:19px}
 .lvb .bar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
 .lvb .bar i{display:block;height:100%;background:var(--blue);transition:width .3s}
-#intro{position:fixed;inset:0;z-index:95;background:radial-gradient(120% 70% at 50% 0%,#14237a 0%,#0a1766 35%,#050a2e 75%);color:#eaf1ff;display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,2.4vh,22px);overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);transition:opacity .45s,transform .45s;color-scheme:dark}
+#intro{position:fixed;inset:0;z-index:95;background:radial-gradient(120% 70% at 50% 0%,#14237a 0%,#0a1766 35%,#050a2e 75%);color:#eaf1ff;display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(10px,2.4vh,22px);overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 20px);transition:opacity .45s,transform .45s;color-scheme:dark}
 #intro.out{opacity:0;transform:scale(1.04);pointer-events:none}
 #intro .ihead{text-align:center;position:relative;z-index:2;padding:0 16px}
 #intro .ibadge{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.06em;padding:5px 12px;border-radius:999px;border:1px solid #2ee6ff66;color:#9feeff;background:#2ee6ff14}
@@ -258,7 +258,10 @@ td.r,th.r{text-align:right;white-space:nowrap}
 #intro .ichips i.on{color:#04121d;background:#2ee6ff;border-color:#2ee6ff;box-shadow:0 0 14px #2ee6ff}
 #intro .ienter{align-self:center;position:relative;z-index:2;min-height:58px;padding:0 40px;font-size:20px;border-radius:999px;background:#2ee6ff;color:#04121d;border-color:#2ee6ff;box-shadow:0 0 30px #2ee6ff88;animation:breathe 2.2s ease-in-out infinite}
 @keyframes breathe{50%{box-shadow:0 0 50px #2ee6ffcc;transform:scale(1.04)}}
-#intro .cloud{position:absolute;inset:0;z-index:0;pointer-events:none}
+#intro::before,#intro::after{content:'';flex:1 0 0}
+#intro>*{flex-shrink:0}
+@media (max-height:520px){#intro{padding-top:56px}#intro .ph{width:clamp(110px,22vw,170px)}}
+#intro .cloud{position:fixed;inset:0;z-index:0;pointer-events:none}
 #intro .cloud span{position:absolute;left:var(--x);top:var(--y);font-weight:800;font-size:clamp(16px,4vw,30px);color:#fff;opacity:0;animation:fl 7s ease-in-out var(--d) infinite;white-space:nowrap}
 @keyframes fl{0%,100%{opacity:0;transform:translateY(12px)}30%,70%{opacity:.13;transform:none}}
 @media (prefers-reduced-motion:reduce){#intro .trk,#intro .cloud span,#intro .ienter{animation:none}#intro .cloud span{opacity:.1}}
@@ -4739,7 +4742,7 @@ function route(){cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[];view.oncl
   else ({...(BUILD==='admin'?{home:vAdmin,admin:vAdmin,'a-games':adGames,'a-bank':()=>adBank(0,0),'a-vid':adVid,'a-theory':adTheory,'a-share':adShare,'a-sport':()=>adSport(0),pads:vPads}:{}),subjects:vCenter,make:vMake,box:vBox,records:vRecords,guide:vGuide,live:vLive,join:vJoin,effects:vEffects,theory:()=>vLearn('theory'),learn:()=>vLearn('theory'),videos:()=>vLearn('video'),sports:()=>vLearn('sport')}[h]||vHome)();
   const t={home:'',make:'나만의 게임 만들기',box:'보관함',records:'기록',guide:'사용 방법',subjects:'교과 게임센터',live:'실시간 대결',admin:'관리자 모드',join:'세트 참가',pads:'태블릿 패드',effects:'모션탭 효과'}[h];document.title='MOTION TAP STUDIO'+(t?' · '+t:'');scrollTo(0,0)}
 addEventListener('hashchange',()=>{SQ.on=false;if(P.on){if(P.cfg&&P.cfg.battle&&location.hash==='#live')return;endGame()}route()});
-applyPrefs();if(BUILD==='admin'){document.title='MOTION TAP STUDIO 관리자';const bb=$('.brand b');if(bb)bb.insertAdjacentHTML('beforeend',' <em style="color:var(--amber)">ADMIN</em>')}route();if(BUILD!=='admin')showIntro();
+applyPrefs();if(BUILD==='admin'){document.title='MOTION TAP STUDIO 관리자';const bb=$('.brand b');if(bb)bb.insertAdjacentHTML('beforeend',' <em style="color:var(--amber)">ADMIN</em>')}route();if(BUILD!=='admin'&&!/^#pad/.test(location.hash))showIntro();
 }
 </script>
 </body>
