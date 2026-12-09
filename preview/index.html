@@ -2773,7 +2773,7 @@ const SFX={
 const canVib=()=>typeof navigator.vibrate==='function';
 function vib(ms){if(!prefs.vib)return false;try{if(canVib()&&navigator.vibrate(ms))return true}catch(e){}return false}
 const canTTS=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
-function speak(text,lang='ko-KR'){if(!canTTS())return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=lang.startsWith('en')?.85:1;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.replace('_','-').startsWith(lang.slice(0,2)));if(v)u.voice=v;speechSynthesis.speak(u);return true}catch(e){return false}}
+function speak(text,lang='ko-KR'){if(!canTTS())return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=lang.startsWith('en')?(text.length<6?1.1:.85):1;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.replace('_','-').startsWith(lang.slice(0,2)));if(v)u.voice=v;speechSynthesis.speak(u);return true}catch(e){return false}}
 /* 배경음악: 짧은 루프를 Web Audio로 합성 */
 function bgm(on){try{if(on&&prefs.sfx)musStart('game');else if(MUS.style==='game')musStop(.4)}catch(e){}}
 /* ================= 테마·환경설정 ================= */
@@ -4839,8 +4839,9 @@ function phStart(){const t=PH.tr,list=phPadList(),msg=$('#phGoMsg');const P=trNe
   PH.G.forEach((g,i)=>{g.i=i;g.pads.forEach(p=>PH.pg[p]=i)});
   PH.short=skip||(t.mode!=='custom'&&used.length<t.taps?`연결된 패드가 ${used.length}대라서 탭 ${used.length}개로 진행해요.`:'');
   PH.sets=[];PH.set=1;PH.r=Math.random().toString(36).slice(2,7);PH.s=0;phCountdown()}
-function phCountdown(){PH.lit={};PH.ls={};PH.st='cd';PH.cd=3;phRunView();phSend();tone(660,'square',.15,.25);let c=3;clearInterval(PH.cdIv);
-  PH.cdIv=setInterval(()=>{c--;if(!PH.rm){clearInterval(PH.cdIv);return}if(c>0){PH.cd=c;phSend();phBig();tone(660,'square',.15,.25)}else{clearInterval(PH.cdIv);phRun()}},1000)}
+function phSay(n){const w=['','One','Two','Three'][n];if(!prefs.sfx||!w||!speak(w,'en-US'))tone(660,'square',.15,.25)}
+function phCountdown(){PH.lit={};PH.ls={};PH.st='cd';PH.cd=3;phRunView();phSend();phSay(3);let c=3;clearInterval(PH.cdIv);
+  PH.cdIv=setInterval(()=>{c--;if(!PH.rm){clearInterval(PH.cdIv);return}if(c>0){PH.cd=c;phSend();phBig();phSay(c)}else{clearInterval(PH.cdIv);phRun()}},1000)}
 function phRun(){const t=PH.tr;PH.st='play';PH.cd=0;PH.t0=Date.now();tone(990,'square',.3,.3);
   PH.G.forEach(g=>Object.assign(g,{sc:{hit:0,miss:0,rts:[],per:{},sets:0},last:0,seq:-1,away:false,wait:false,at:0}));
   PH.G.forEach(g=>phGNext(g));phCommit();phRunView();clearInterval(PH.timer);PH.timer=setInterval(phTick,100)}
