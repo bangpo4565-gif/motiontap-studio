@@ -4382,6 +4382,10 @@ const PAD_MAX=30;
 .phbig{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
 .phbig>div{background:var(--card,#0f1733);border:1px solid var(--line,#ffffff18);border-radius:14px;padding:10px 12px;text-align:center}
 .phbig b{display:block;font:800 40px/1.1 "Saira Condensed",sans-serif}.phbig span{font-size:13px;opacity:.75}
+.trg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.trc{display:block;text-align:left;background:var(--sf,#0f1733);border:1px solid var(--line,#ffffff22);border-left:4px solid var(--c);border-radius:14px;padding:12px 14px;min-width:0}
+.trc b,.trc p,.trc span{writing-mode:horizontal-tb;word-break:keep-all;overflow-wrap:anywhere}
+.trc .btns{display:flex;flex-wrap:wrap;gap:6px}.trc .btns .btn{flex:0 0 auto;white-space:nowrap;padding:8px 12px;min-height:0}
 .phcode{font:800 64px/1 "Saira Condensed",sans-serif;letter-spacing:6px;color:var(--amber,#ffd23d)}
 `;document.head.appendChild(s)})();
 
@@ -4532,7 +4536,7 @@ function trList(){const F=PH.f,fav=trFav();let all=trAll();
    <select id="trPl"><option value="">플레이어 전체</option>${['1','2','3','4'].map(n=>`<option value="${n}"${F.pl===n?' selected':''}>${n}${n==='4'?'명 이상':'명'}</option>`).join('')}</select>
    <select id="trEl"><option value="">운동요소 전체</option>${TR_EL.map(e=>`<option${F.el===e?' selected':''}>${e}</option>`).join('')}</select><button class="btn" type="button" id="trReset">초기화</button></div>
    <p class="mut small">${L.length}개의 훈련이 있어요.</p>
-   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${L.map(t=>`<div class="card" style="--c:${PADC[t.color||PLC[0]]};text-align:left;cursor:default"><div style="display:flex;justify-content:space-between;gap:6px;align-items:start"><b style="font-size:18px">${esc(t.title)}</b><button class="ib" type="button" data-fav="${esc(t.id)}" aria-label="좋아요" style="width:36px;height:36px;color:${fav.includes(t.id)?'var(--red)':'inherit'}">${fav.includes(t.id)?'♥':'♡'}</button></div>
+   <div class="trg">${L.map(t=>`<div class="trc" style="--c:${PADC[t.color||PLC[0]]}"><div style="display:flex;justify-content:space-between;gap:6px;align-items:start"><b style="font-size:18px">${esc(t.title)}</b><button class="ib" type="button" data-fav="${esc(t.id)}" aria-label="좋아요" style="width:36px;height:36px;color:${fav.includes(t.id)?'var(--red)':'inherit'}">${fav.includes(t.id)?'♥':'♡'}</button></div>
      <div class="tags"><span class="tag">${esc(t.cat)}</span>${t.base?'':'<span class="tag" style="color:var(--amber)">My</span>'}<span class="tag">${PM[t.mode][0]}</span>${t.sensor==='laser'?'<span class="tag">레이저</span>':''}</div>
      <p class="mut small" style="margin:6px 0">${esc(t.desc||'').slice(0,70)}</p>
      <div style="display:flex;gap:12px;font-weight:700;font-size:14px;flex-wrap:wrap"><span>${t.sensor==='laser'?'레이저':'터치'}</span><span>👤 ${trNeedP(t)}</span><span>⏱ ${trEndTxt(t)}${t.sets>1?' ×'+t.sets+'세트':''}</span><span>◎ ${t.mode==='custom'?new Set(t.prog.flatMap(r=>phPads(r.p))).size:t.taps}개</span></div>
