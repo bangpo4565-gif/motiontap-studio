@@ -4463,6 +4463,8 @@ async function sbRoomApi(cfg){const lib=await sbLoad();const k=cfg.url+'|'+cfg.k
       else if(!closed&&(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')){fire(H.conn,false);if(!ok){clearTimeout(t);closed=true;rej(new Error(st))}}})})}}
 /* 관리자: 연결 시험 */
 async function sbTest(cfg){const api=await sbRoomApi(cfg);const rm=await api.join('test-'+Math.random().toString(36).slice(2,6));await rm.leave();return true}
+async function sbDb(cfg){const lib=await sbLoad();const k=cfg.url+'|'+cfg.key;
+  return sbClients[k]||(sbClients[k]=lib.createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{params:{eventsPerSecond:10}}}))}
 /* ================= 인트로 배경 음악 (직접 합성, 저작권 없음) ================= */
 const MUS={on:false,style:'sport',timer:null,next:0,step:0,out:null,noise:null,dly:null};
 const mf=m=>440*Math.pow(2,(m-69)/12);
@@ -4651,7 +4653,17 @@ const TR_BASE=[
  {id:'b12',title:'지그재그 직접 짜기',desc:'1→4→2→5→3→6 지그재그로 켜져요. 30번 터치하면 끝나요.',el:['민첩성','스피드'],mode:'custom',taps:6,endBy:'count',count:30,cat:'스포츠',layout:'지그재그',prog:[{p:'1',c:'cyan'},{p:'4',c:'red'},{p:'2',c:'cyan'},{p:'5',c:'red'},{p:'3',c:'cyan'},{p:'6',c:'red'}]}];
 const trMine=()=>store.get('mts-trains',[]);
 const trFull=t=>Object.assign(trDef(),JSON.parse(JSON.stringify(t)));
-function trAll(){return [...TR_BASE.map(t=>Object.assign(trFull(t),{base:1})),...trMine().map(trFull)]}
+/* 공유 저장소: Supabase 표 pad_trainings (id, data, updated_at) — 저장하면 이 사이트를 쓰는 모두에게 보여요 */
+const TRS={list:[],st:'',at:0};
+async function trDb(){const SL=CONTENT.live;if(!(SL&&SL.url&&SL.key))throw new Error('nocfg');return sbDb(SL)}
+async function trSync(force){if(!force&&TRS.st==='busy')return;if(!force&&TRS.at&&Date.now()-TRS.at<20000)return;TRS.st='busy';
+  try{const {data,error}=await (await trDb()).from('pad_trainings').select('id,data').order('updated_at',{ascending:false}).limit(500);if(error)throw error;
+    TRS.list=(data||[]).map(r=>Object.assign(trFull(r.data||{}),{id:r.id,shared:1})).filter(t=>t.title);TRS.st='ok'}
+  catch(e){TRS.st='err'}TRS.at=Date.now();if(PH.tab==='list'&&$('#phBody'))trList()}
+async function trPut(o){try{const {error}=await (await trDb()).from('pad_trainings').upsert({id:o.id,data:o,updated_at:new Date().toISOString()});if(error)throw error;TRS.at=0;return true}catch(e){return false}}
+async function trDel(id){try{const {error}=await (await trDb()).from('pad_trainings').delete().eq('id',id);if(error)throw error;TRS.list=TRS.list.filter(t=>t.id!==id);return true}catch(e){return false}}
+function trAll(){const mine=trMine().map(trFull),ids=new Set(mine.map(t=>t.id));const sh=new Set(TRS.list.map(t=>t.id));
+  return [...TR_BASE.map(t=>Object.assign(trFull(t),{base:1})),...mine.map(t=>Object.assign(t,sh.has(t.id)?{shared:1}:{})),...TRS.list.filter(t=>!ids.has(t.id))]}
 const trFav=()=>store.get('mts-trfav',[]);
 const trDur=t=>(+t.min||0)*60+(+t.sec||0);
 function trEndTxt(t){const d=trDur(t),ds=d>=60?`${Math.floor(d/60)}분${d%60?' '+d%60+'초':''}`:d+'초';return t.endBy==='count'?`${t.count}회`:t.endBy==='both'?`${ds}/${t.count}회`:ds}
@@ -4697,29 +4709,29 @@ function phMain(){const m=$('#phMain');if(!m)return;
 function trList(){const F=PH.f,fav=trFav();let all=trAll();
   const L=all.filter(t=>(F.cat==='전체'||t.cat===F.cat)&&(!F.fav||fav.includes(t.id))&&(!F.my||!t.base)&&(!F.mode||t.mode===F.mode)&&(!F.pl||String(trNeedP(t))===F.pl||(F.pl==='4'&&trNeedP(t)>=4))&&(!F.el||t.el.includes(F.el)));
   $('#phBody').innerHTML=`<div class="panel">${phSeg('trCat',[['전체','전체'],...TR_CAT.map(c=>[c,c])],F.cat)}
-   <div class="btns" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="trFav" aria-pressed="${!!F.fav}">${F.fav?'♥':'♡'} 좋아요</button><button class="btn" type="button" id="trMy" aria-pressed="${!!F.my}">My</button>
+   <div class="btns" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="trFav" aria-pressed="${!!F.fav}">${F.fav?'♥':'♡'} 좋아요</button><button class="btn" type="button" id="trMy" aria-pressed="${!!F.my}">저장한 훈련</button>
    <select id="trMode"><option value="">동작방식 전체</option>${Object.entries(PM).map(([k,v])=>`<option value="${k}"${F.mode===k?' selected':''}>${v[0]}</option>`).join('')}</select>
    <select id="trPl"><option value="">플레이어 전체</option>${['1','2','3','4'].map(n=>`<option value="${n}"${F.pl===n?' selected':''}>${n}${n==='4'?'명 이상':'명'}</option>`).join('')}</select>
    <select id="trEl"><option value="">운동요소 전체</option>${TR_EL.map(e=>`<option${F.el===e?' selected':''}>${e}</option>`).join('')}</select><button class="btn" type="button" id="trReset">초기화</button></div>
-   <p class="mut small">${L.length}개의 훈련이 있어요.</p>
+   <p class="mut small">${L.length}개의 훈련이 있어요. ${TRS.st==='ok'?`선생님들이 저장한 훈련 ${TRS.list.length}개 포함.`:TRS.st==='err'?'<span style="color:var(--amber)">저장된 훈련을 불러오지 못했어요.</span>':'저장된 훈련을 불러오는 중…'} <button class="btn" type="button" id="trRef" style="padding:4px 10px;min-height:0">새로고침</button></p>
    <div class="trg">${L.map(t=>`<div class="trc" style="--c:${PADC[t.color||PLC[0]]}"><div style="display:flex;justify-content:space-between;gap:6px;align-items:start"><b style="font-size:18px">${esc(t.title)}</b><button class="ib" type="button" data-fav="${esc(t.id)}" aria-label="좋아요" style="width:36px;height:36px;color:${fav.includes(t.id)?'var(--red)':'inherit'}">${fav.includes(t.id)?'♥':'♡'}</button></div>
-     <div class="tags"><span class="tag">${esc(t.cat)}</span>${t.base?'':'<span class="tag" style="color:var(--amber)">My</span>'}<span class="tag">${PM[t.mode][0]}</span>${t.sensor==='laser'?'<span class="tag">레이저</span>':''}</div>
+     <div class="tags"><span class="tag">${esc(t.cat)}</span>${t.base?'':t.shared?'<span class="tag" style="color:var(--cyan)">모두의 훈련</span>':'<span class="tag" style="color:var(--amber)">내 기기에만</span>'}<span class="tag">${PM[t.mode][0]}</span>${t.sensor==='laser'?'<span class="tag">레이저</span>':''}</div>
      <p class="mut small" style="margin:6px 0">${esc(t.desc||'').slice(0,70)}</p>
      <div style="display:flex;gap:12px;font-weight:700;font-size:14px;flex-wrap:wrap"><span>${t.sensor==='laser'?'레이저':'터치'}</span><span>👤 ${trNeedP(t)}</span><span>⏱ ${trEndTxt(t)}${t.sets>1?' ×'+t.sets+'세트':''}</span><span>◎ ${t.mode==='custom'?new Set(t.prog.flatMap(r=>phPads(r.p))).size:t.taps}개</span></div>
      <div class="btns" style="margin-top:8px"><button class="btn pri" type="button" data-run="${esc(t.id)}">${ico('play')}선택</button><button class="btn" type="button" data-ed="${esc(t.id)}">${t.base?'복사해서 수정':'수정'}</button><button class="btn" type="button" data-cp="${esc(t.id)}">코드</button>${t.base?'':`<button class="btn" type="button" data-del="${esc(t.id)}">삭제</button>`}</div></div>`).join('')||'<p class="mut">조건에 맞는 훈련이 없어요.</p>'}</div>
    <div class="field" style="margin-top:16px"><label for="trImp">다른 모둠·선생님이 보낸 훈련 코드 가져오기</label><div class="btns" style="margin:0"><input id="trImp" placeholder="MTP1:..." style="flex:1;min-width:200px"><button class="btn" type="button" id="trImpB">가져오기</button></div><p class="mut small" id="trMsg"></p></div></div>`;
-  const re=()=>trList();
+  const re=()=>trList();trSync();if(TRS.msg){$('#trMsg').textContent=TRS.msg;TRS.msg=''}$('#trRef').onclick=()=>{TRS.st='';trSync(true);re()};
   $('#trCat').onclick=e=>{const b=e.target.closest('button');if(b){F.cat=b.dataset.v;re()}};
   $('#trFav').onclick=()=>{F.fav=F.fav?0:1;re()};$('#trMy').onclick=()=>{F.my=F.my?0:1;re()};
   $('#trMode').onchange=e=>{F.mode=e.target.value;re()};$('#trPl').onchange=e=>{F.pl=e.target.value;re()};$('#trEl').onchange=e=>{F.el=e.target.value;re()};
   $('#trReset').onclick=()=>{PH.f={cat:'전체',fav:0,my:0,mode:'',pl:'',el:''};re()};
-  $('#trImpB').onclick=()=>{const t=trParse($('#trImp').value);if(!t){$('#trMsg').textContent='코드를 읽지 못했어요. MTP1: 로 시작하는 코드 전체를 붙여 넣어 주세요.';return}t.id='m'+Date.now().toString(36);const a=trMine();a.push(t);store.set('mts-trains',a);PH.f.my=1;re()};
+  $('#trImpB').onclick=()=>{const t=trParse($('#trImp').value);if(!t){$('#trMsg').textContent='코드를 읽지 못했어요. MTP1: 로 시작하는 코드 전체를 붙여 넣어 주세요.';return}t.id='m'+Date.now().toString(36);const a=trMine();const o=JSON.parse(JSON.stringify(t));delete o.base;delete o.shared;a.push(o);store.set('mts-trains',a);trPut(o).then(()=>trSync(true));PH.f.my=1;re()};
   $('#phBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const find=id=>all.find(t=>t.id===id);
     if(b.dataset.fav){const f=trFav(),i=f.indexOf(b.dataset.fav);if(i>=0)f.splice(i,1);else f.push(b.dataset.fav);store.set('mts-trfav',f);re()}
     else if(b.dataset.run){PH.tr=find(b.dataset.run);PH.tab='run';PH.sets=[];phMain()}
     else if(b.dataset.ed){const t=trFull(find(b.dataset.ed));if(t.base){delete t.base;t.id='';t.title+=' (복사)'}PH.ed=t;PH.tab='make';phMain()}
     else if(b.dataset.cp){const c=trCode(find(b.dataset.cp));try{navigator.clipboard.writeText(c).catch(()=>{})}catch(e){}$('#trImp').value=c;$('#trMsg').textContent='코드를 복사했어요. 다른 기기의 "코드 가져오기"에 붙여 넣으면 같은 훈련이 생겨요.'}
-    else if(b.dataset.del){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제';return}store.set('mts-trains',trMine().filter(t=>t.id!==b.dataset.del));re()}}}
+    else if(b.dataset.del){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제';return}const id=b.dataset.del,sh=find(id).shared;store.set('mts-trains',trMine().filter(t=>t.id!==id));if(sh){b.textContent='지우는 중…';trDel(id).then(ok=>{if(!ok)$('#trMsg').textContent='모두의 목록에서 지우지 못했어요. 인터넷을 확인해 주세요.';re()})}else re()}}}
 
 /* ---------- 훈련 만들기 (훈련 등록) ---------- */
 function trForm(){const t=PH.ed||(PH.ed=trDef());const sec=(h,body,help)=>`<div class="field"><span class="lb">${h}${help?` <span class="mut small" style="font-weight:400">· ${help}</span>`:''}</span>${body}</div>`;
@@ -4757,7 +4769,7 @@ function trForm(){const t=PH.ed||(PH.ed=trDef());const sec=(h,body,help)=>`<div 
     if(ar){const a=t[ar.dataset.arr],v=b.dataset.v,i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);trForm();return}};
   B.oninput=e=>{const x=e.target;if(x.dataset.s)t[x.dataset.s]=x.value;if(x.dataset.n){t[x.dataset.n]=+x.value;if(x.dataset.n==='sens')$('#fSens').textContent=x.value}};
   B.onchange=e=>{const x=e.target;if(x.dataset.sn){t[x.dataset.sn]=+x.value;trForm()}else if(x.dataset.s==='layout'){t.layout=x.value;trForm()}else if(x.dataset.n==='taps'){t.taps=Math.max(1,Math.min(PAD_MAX,+x.value||1));trForm()}};
-  const save=()=>{const err=trCheck(t);if(err){$('#trFMsg').textContent=err;return null}if(!t.id)t.id='m'+Date.now().toString(36);const a=trMine().filter(x=>x.id!==t.id);const o=JSON.parse(JSON.stringify(t));delete o.base;a.push(o);store.set('mts-trains',a);return trFull(o)};
+  const save=()=>{const err=trCheck(t);if(err){$('#trFMsg').textContent=err;return null}if(!t.id)t.id='m'+Date.now().toString(36);const a=trMine().filter(x=>x.id!==t.id);const o=JSON.parse(JSON.stringify(t));delete o.base;delete o.shared;a.push(o);store.set('mts-trains',a);trPut(o).then(ok=>{TRS.msg=ok?'저장했어요. 이 사이트를 여는 모든 선생님 목록에 나와요.':'이 기기에는 저장했지만 모두의 목록에는 못 올렸어요 (인터넷 확인).';trSync(true)});return trFull(o)};
   $('#trSave').onclick=()=>{const s=save();if(s){PH.tab='list';PH.f.my=1;PH.f.cat='전체';phMain()}};
   $('#trSaveRun').onclick=()=>{const s=save();if(s){PH.tr=s;PH.tab='run';PH.sets=[];phMain()}};
   $('#trCancel').onclick=()=>{PH.tab='list';phMain()}}
