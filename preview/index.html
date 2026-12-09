@@ -4657,13 +4657,13 @@ function gClear(g){g.pads.forEach(p=>delete PH.lit[p])}
 function gLight(g,map){gClear(g);Object.entries(map).forEach(([p,c])=>{PH.lit[p]=c;PH.fresh.add(+p)});g.at=Date.now()}
 function phStopAll(){clearInterval(PH.timer);clearInterval(PH.cdIv);(PH.G||[]).forEach(g=>clearTimeout(g.wt))}
 function phStart(){const t=PH.tr,list=phPadList(),msg=$('#phGoMsg');const P=trNeedP(t);let used;
-  if(t.mode==='custom'){const need=[...new Set(t.prog.flatMap(r=>phPads(r.p)))];const miss=need.filter(n=>!list.includes(n));if(miss.length){msg.textContent=`연결 안 된 패드가 순서에 있어요: ${miss.join(', ')}번.`;return}used=need}
+  let skip='';if(t.mode==='custom'){const need=[...new Set(t.prog.flatMap(r=>phPads(r.p)))];const miss=need.filter(n=>!list.includes(n));const prog=t.prog.map(r=>({p:phPads(r.p).filter(n=>list.includes(n)).join(','),c:r.c})).filter(r=>r.p);if(!prog.length){msg.textContent=`순서에 있는 패드(${need.join(', ')}번)가 하나도 연결되지 않았어요.`;return}if(miss.length)skip=`${miss.join(', ')}번 패드는 연결되지 않아서 빼고 진행해요.`;PH.tr0=t;PH.tr=Object.assign({},t,{prog});used=need.filter(n=>list.includes(n))}
   else{const mn=t.mode==='reversi'?2:P*(['home','pick'].includes(t.mode)?2:1);if(list.length<mn){msg.textContent=`이 훈련은 패드가 ${mn}대 이상 연결돼야 해요. (지금 ${list.length}대)`;return}used=list.slice(0,Math.min(t.taps,list.length))}
   audio();PH.used=used;PH.G=[];PH.pg={};
   if(t.mode==='custom'||t.mode==='reversi'){PH.G=[{pads:used,col:t.color||'cyan'}]}
   else{const per=Math.floor(used.length/P);for(let i=0;i<P;i++)PH.G.push({pads:used.slice(i*per,(i+1)*per),col:P>1?PLC[i]:(t.color||(t.mode==='home'?'cyan':'cyan'))})}
   PH.G.forEach((g,i)=>{g.i=i;g.pads.forEach(p=>PH.pg[p]=i)});
-  PH.short=t.mode!=='custom'&&used.length<t.taps?`연결된 패드가 ${used.length}대라서 탭 ${used.length}개로 진행해요.`:'';
+  PH.short=skip||(t.mode!=='custom'&&used.length<t.taps?`연결된 패드가 ${used.length}대라서 탭 ${used.length}개로 진행해요.`:'');
   PH.sets=[];PH.set=1;PH.r=Math.random().toString(36).slice(2,7);PH.s=0;phCountdown()}
 function phCountdown(){PH.lit={};PH.ls={};PH.st='cd';PH.cd=3;phRunView();phSend();tone(660,'square',.15,.25);let c=3;clearInterval(PH.cdIv);
   PH.cdIv=setInterval(()=>{c--;if(!PH.rm){clearInterval(PH.cdIv);return}if(c>0){PH.cd=c;phSend();phBig();tone(660,'square',.15,.25)}else{clearInterval(PH.cdIv);phRun()}},1000)}
@@ -4708,7 +4708,7 @@ function phTotals(){const t=PH.tr;const n=t.mode==='reversi'?trNeedP(t):PH.G.len
 function phFinish(done){phStopAll();if(!PH.rm)return;if(!done&&PH.st==='play'){PH.st='play';phSetEndForce()}
   PH.st='end';PH.lit={};const T=phTotals(),t=PH.tr,key=t.mode==='reversi'?'rv':'hit';
   if(T.length>1){const mx=Math.max(...T.map(o=>o[key])),w=T.filter(o=>o[key]===mx);PH.endTx=w.length>1?'무승부!':`${PADCN[w[0].col]} 승리!`}else PH.endTx=`끝! 성공 ${T[0]?T[0].hit:0}개`;
-  phCommit();tone(523,'square',.2,.25);tone(784,'square',.3,.25,.2);PH.tab='run';phMain()}
+  phCommit();tone(523,'square',.2,.25);tone(784,'square',.3,.25,.2);if(PH.tr0){PH.tr=PH.tr0;PH.tr0=null}PH.tab='run';phMain()}
 function phSetEndForce(){const t=PH.tr;const rec={el:Date.now()-PH.t0,G:PH.G.map(g=>({col:g.col,...JSON.parse(JSON.stringify(g.sc||{hit:0,miss:0,rts:[],per:{},sets:0}))}))};if(t.mode==='reversi'){const n=trNeedP(t);rec.rv=PLC.slice(0,n).map(c=>Object.values(PH.lit).filter(x=>x===c).length)}PH.sets.push(rec)}
 function phRunView(){const m=$('#phMain');if(!m)return;const t=PH.tr;
   m.innerHTML=`<div class="panel"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><h3 style="margin:0">${esc(t.title)} <span class="mut small">${PM[t.mode][0]}${t.sets>1?` · ${PH.set}/${t.sets}세트`:''}</span></h3><button class="btn" type="button" id="phStop" style="background:var(--red);border-color:var(--red);color:#fff">그만하기</button></div>${PH.short?`<p class="mut small">${PH.short}</p>`:''}<div class="phbig" id="phBig"></div></div>`;
