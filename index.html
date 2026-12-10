@@ -3001,7 +3001,7 @@ MOD.tap=function(ctx){
   /* --- 시퀀스 --- */
   function seqRound(){round++;let labs,title='';
     if(c.rounds&&c.rounds.length){if(round>c.rounds.length){ctx.finish('모든 문제 완료');return}const r=c.rounds[round-1];labs=r.labels.slice();title=r.t||''}
-    else{if(c.seqRounds&&round>c.seqRounds){ctx.finish('모든 라운드 완료');return}const n=c.n;labs=c.labelType==='none'?labelsFor({labelType:'num'},n):labelsFor(c,n)}
+    else{if(c.seqRounds&&round>c.seqRounds){ctx.finish('모든 라운드 완료');return}const n=c.n;labs=c.labelType==='none'?labelsFor({labelType:'num'},n):labelsFor(c,n);if((c.labelType||'num')==='num'&&round>1&&labs.every(x=>/^\d+$/.test(x)))labs=labs.map(x=>String(+x+(round-1)*n))}
     build(labs.length);const a=areas[0];const order=labs.map((l,k)=>k);if(c.reverse)order.reverse();
     const pos=shuf(a.T.map((_,i)=>i));a.T.forEach(t=>{t.k=null;t.el.classList.remove('done')});
     labs.forEach((l,k)=>{const t=a.T[pos[k]];t.k=k;setLabel(t,l)});a.order=order;a.next=0;a.tLast=now();
@@ -4297,19 +4297,22 @@ function lvHostList(){const K=LV.keep=LV.keep||{};const L=lvPeers();L.forEach(x=
 function lvSorted(list){return list.slice().sort((a,b)=>(b.sc??-1)-(a.sc??-1)||(b.acc??-1)-(a.acc??-1)||(a.avg??1e9)-(b.avg??1e9)||a.nm.localeCompare(b.nm))}
 
 /* ---------- 화면 ---------- */
-function vLive(){view.innerHTML=`${back()}<h2>실시간 대결</h2><p class="mut">선생님이 방을 만들면 학생들이 각자 휴대폰으로 방 번호를 입력해 들어와요. 선생님이 시작을 누르면 모두 같은 게임을 동시에 하고, 점수가 실시간 순위표에 올라가요.</p><div id="lvBox"><div class="panel"><p class="mut" style="margin:0">실시간 연결을 확인하는 중이에요…</p></div></div>`;
+function liveUrl(c){return padUrl(c).replace('#pad-','#live-')}
+function vLive(pre){if(pre)LV.pre=String(pre).replace(/\D/g,'').slice(0,4);view.innerHTML=`${back()}<h2>실시간 대결</h2><p class="mut">선생님이 방을 만들면 학생들이 각자 휴대폰으로 방 번호를 입력해 들어와요. 선생님이 시작을 누르면 모두 같은 게임을 동시에 하고, 점수가 실시간 순위표에 올라가요.</p><div id="lvBox"><div class="panel"><p class="mut" style="margin:0">실시간 연결을 확인하는 중이에요…</p></div></div>`;
   onLeave(()=>{if(!P.on)liveLeave()});
-  liveInit().then(api=>{if(location.hash!=='#live')return;LV.api=api;if(LV.rm){LV.role==='h'?lvHostView():lvStuView();return}lvEntry(api)})}
+  liveInit().then(api=>{if(!/^#live/.test(location.hash))return;LV.api=api;if(LV.rm){LV.role==='h'?lvHostView():lvStuView();return}lvEntry(api)})}
 function lvEntry(api){const box=$('#lvBox');if(!box)return;
   if(!api.room){box.innerHTML=`<div class="panel"><h3 style="margin-top:0">${api.sbFail?'실시간 서버에 연결하지 못했어요':'실시간 서버가 아직 연결되지 않았어요'}</h3><ul style="padding-left:20px;margin:0;display:grid;gap:6px">${api.sbFail?'<li>인터넷 연결을 확인하고 잠시 뒤 다시 들어와 주세요.</li><li>계속 안 되면 선생님이 관리자 사이트의 <b>배포 · 설정 → 실시간 대결 서버</b>에 넣은 주소와 키를 확인해 주세요.</li>':'<li>선생님이 관리자 사이트의 <b>배포 · 설정 → 실시간 대결 서버</b>에 Supabase 주소와 키를 넣고, 학생용 앱 파일을 받아 웹에 올리면 로그인 없이 방 번호만으로 함께할 수 있어요.</li>'}<li>Claude 미리보기 화면에서는 외부 연결이 막혀 있어서, 웹에 올린 학생용 앱 주소에서 열어야 해요.</li></ul><p class="note">혼자 연습하거나 한 휴대폰으로 2명이 하는 대결은 "친구와 대결" 메뉴에서 그대로 쓸 수 있어요.</p><a class="btn" href="#cat-versus">${ico('versus')}친구와 대결로 가기</a></div>`;return}
   const nm=store.get('lvName','');
   const hostP=`<h3 style="margin-top:0">${ico('teach','style="width:22px;height:22px;vertical-align:-5px"')} 선생님: 대결 방 만들기</h3><p class="mut small">방 번호가 생기면 칠판이나 TV에 크게 띄워 주세요.</p>${api.sb&&api.pin?'<div class="field"><label for="lvPin">선생님 비밀번호</label><input type="password" id="lvPin" inputmode="numeric" maxlength="12" autocomplete="off"></div>':''}<button class="btn pri wide" type="button" id="lvMake">${ico('play')}새 대결 방 만들기</button>`;
-  box.innerHTML=`${api.admin?`<div class="panel" style="border-color:var(--blue)">${hostP}</div>`:api.sb?`<details class="panel" style="border-color:var(--blue)"><summary><b>선생님이신가요? 방 만들기</b></summary>${hostP}</details>`:''}
+  const pre=LV.pre||'';LV.pre='';
+  box.innerHTML=`${pre?'':api.admin?`<div class="panel" style="border-color:var(--blue)">${hostP}</div>`:api.sb?`<details class="panel" style="border-color:var(--blue)"><summary><b>선생님이신가요? 방 만들기</b></summary>${hostP}</details>`:''}
   <div class="panel"><h3 style="margin-top:0">${ico('versus','style="width:22px;height:22px;vertical-align:-5px"')} 학생: 방 들어가기</h3>
-   <div class="field"><label for="lvCode">방 번호 (4자리)</label><input type="text" id="lvCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="예: 3825"></div>
+   <div class="field"><label for="lvCode">방 번호 (4자리)</label><input type="text" id="lvCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="예: 3825" value="${esc(pre)}"></div>
    <div class="field"><label for="lvName">내 이름 또는 번호</label><input type="text" id="lvName" maxlength="12" autocomplete="off" placeholder="예: 3번 김민준" value="${esc(nm)}"></div>
    <button class="btn grn wide" type="button" id="lvJoin">${ico('play')}들어가기</button><p class="mut small" id="lvErr" role="status"></p></div>
   <p class="note">순위표의 이름은 학생이 직접 입력한 글자예요. 실시간 대결은 접속해 있는 동안만 이어지고, 방과 순위표는 따로 저장되지 않아요. 끝난 뒤 "결과 복사"로 보관하세요.</p>`;
+  if(pre)setTimeout(()=>{const x=$('#lvName');if(x){x.focus();if(x.value)x.select()}},100);
   const mk=$('#lvMake');if(mk)mk.onclick=()=>{if(api.sb&&api.pin&&$('#lvPin').value.trim()!==api.pin){toast('선생님 비밀번호가 맞지 않아요');return}lvCreate()};
   $('#lvJoin').onclick=()=>{const c=$('#lvCode').value.replace(/\D/g,''),n=$('#lvName').value.trim();const er=$('#lvErr');
     if(c.length!==4){er.textContent='방 번호 4자리를 입력하세요';return}if(!n){er.textContent='이름이나 번호를 입력하세요';return}store.set('lvName',n);lvJoin(c,n)}}
@@ -4327,25 +4330,53 @@ async function lvCreate(){const b=$('#lvMake');if(b){b.disabled=true;b.textConte
 const LV_TIMES=[15,20,30,45,60],LV_DIFF=[['easy','쉬움'],['normal','보통'],['hard','어려움']];
 function lvOpts(sel){return liveGroups().map(([t,ids])=>`<optgroup label="${esc(t)}">${ids.map(id=>`<option value="${id}"${id===sel?' selected':''}>${esc(GI[id].title)}</option>`).join('')}</optgroup>`).join('')}
 function lvMatchOn(){return !!(LV.mt&&LV.mt.mi>=0&&!LV.mt.done)}
-function lvListHTML(){const L=LV.list,run=lvMatchOn();
+function lvBuildHTML(){const L=LV.list,T=L[0].time,MS=getSets();const seg=(attr,opts,cur)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" ${attr}="${v}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('')}</div>`;
+  return `<div class="field"><span class="lb">빠르게 고르기</span><div class="seg">${PRESETS.map(([t],i)=>`<button type="button" data-lpre="p${i}">${esc(t)}</button>`).join('')}${MS.map((S,i)=>`<button type="button" data-lpre="s${i}">⭐ ${esc(setTitle(S))}</button>`).join('')}</div></div>
+  <div class="field"><span class="lb">전체 난이도</span>${seg('data-lall',[['easy','모두 쉬움'],['normal','모두 보통'],['hard','모두 어려움'],['up','점점 어렵게']],'')}</div>
+  <div class="field"><span class="lb">게임 개수</span>${seg('data-lcnt',[1,2,3,4,5,6,7,8,9,10].map(k=>[k,k+'개']),L.length)}</div>
+  <div class="field"><span class="lb">게임 시간</span>${seg('data-ltime',LV_TIMES.map(v=>[v,v+'초']),L.every(x=>x.time===T)?T:'')}</div>
+  ${L.map((x,i)=>{const g=lvGame(x.gid)||{};return `<div class="panel lvrow" data-i="${i}" style="padding:12px;display:block"><div class="field" style="margin:0 0 8px"><label for="lvg${i}"><span class="n" style="margin-right:6px">${i+1}</span>${i+1}번 게임</label><select id="lvg${i}" data-f="gid">${lvOpts(x.gid)}</select></div>
+   ${seg('data-ldiff',LV_DIFF,x.diff)}<div class="mut small" style="margin-top:6px">${esc(g.how||'')}</div></div>`}).join('')}`}
+function lvListHTML(){const L=LV.list,run=lvMatchOn();if(!run)return lvBuildHTML();
   return L.map((x,i)=>{const M=LV.mt,st=M&&M.mi>=0?(i<M.mi||(i===M.mi&&LV.phase!=='play'&&M.rec===LV.rd)?'done':i===M.mi?'now':''):'';
     return `<div class="lvrow ${st}" data-i="${i}"><span class="no">${st==='done'?'✓':i+1}</span><select data-f="gid" aria-label="${i+1}번째 게임" ${run?'disabled':''}>${lvOpts(x.gid)}</select>
     <select data-f="time" aria-label="시간" ${run?'disabled':''}>${LV_TIMES.map(v=>`<option value="${v}"${v===x.time?' selected':''}>${v}초</option>`).join('')}</select>
     <select data-f="diff" aria-label="난이도" ${run?'disabled':''}>${LV_DIFF.map(([v,l])=>`<option value="${v}"${v===x.diff?' selected':''}>${l}</option>`).join('')}</select>
     ${run||L.length<2?'':`<button type="button" class="ib sm" data-del="${i}" aria-label="${i+1}번째 게임 빼기">${ico('x')}</button>`}</div>`}).join('')+(run||L.length>=10?'':`<button class="btn sm" type="button" id="lvAdd">+ 게임 추가 (${L.length}/10)</button>`)}
 function lvHostView(){const box=$('#lvBox');if(!box)return;if(!LV.list)LV.list=[{gid:LV.gid||'m-random',time:LV.time||30,diff:LV.diff||'normal'}];
-  box.innerHTML=`<div class="panel lvcode"><div class="mut small">대결 방 번호 · <span id="lvConn">연결됨</span></div><div class="code">${esc(LV.code)}</div><div class="mut small">학생: 메뉴 → 실시간 대결 → 방 번호와 이름 입력</div></div>
+  box.innerHTML=`<div class="panel lvcode"><div class="mut small">대결 방 번호 · <span id="lvConn">연결됨</span></div><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:center"><div><div class="code">${esc(LV.code)}</div><div class="mut small">학생: QR을 찍거나 주소로 들어가 이름 입력</div><div class="mut small" style="overflow-wrap:anywhere;max-width:340px"><b>${esc(liveUrl(LV.code))}</b></div></div><div id="lvQr" style="width:180px"></div></div></div>
   <div class="panel"><div class="sec" style="margin:0 0 6px"><h3 style="margin:0">경기 구성</h3><span class="mut small" id="lvPlan"></span></div><p class="mut small" style="margin:0 0 10px">게임을 1개만 해도 되고, 여러 개를 넣으면 차례로 이어서 해요. 게임마다 시간과 난이도를 따로 정해요.</p>
    <div id="lvList"></div><p class="mut small" id="lvHow" style="margin:8px 0 0"></p>
+   <div id="lvSetBox" class="lvsetbox" style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line,#2a3566)"></div>
    <div class="btns" style="margin-top:12px"><button class="btn pri" type="button" id="lvGo">${ico('play')}<span id="lvGoT">대결 시작</span></button><button class="btn" type="button" id="lvStop">${ico('x')}지금 게임 끝내기</button><button class="btn" type="button" id="lvCopy">${ico('copy')}결과 복사</button><button class="btn" type="button" id="lvEnd">${ico('back')}방 닫기</button></div><p id="lvNext" class="lvnext" hidden></p></div>
   <div class="panel" id="lvTotP" hidden><div class="sec" style="margin:0 0 8px"><h3 style="margin:0" id="lvTotT">종합 순위</h3></div><div class="scroll" id="lvTot"></div></div>
   <div class="panel"><div class="sec" style="margin:0 0 8px"><h3 style="margin:0"><span id="lvTtl">실시간 순위표</span> <span id="lvRd" class="mut small"></span></h3><span class="mut small" id="lvCnt"></span></div><div id="lvBd"></div></div>
   <p class="note">점수는 학생 휴대폰이 보내는 값이에요. 학생 화면이 꺼지거나 다른 앱으로 가면 연결이 끊길 수 있어요. 종합 점수는 게임별 점수를 더한 값이에요.</p>`;
+  try{qr($('#lvQr'),liveUrl(LV.code),'')}catch(e){}
   const lst=$('#lvList');
   const drawList=()=>{if(!lst.isConnected)return;lst.innerHTML=lvListHTML();const a=$('#lvAdd');if(a)a.onclick=()=>{const l=LV.list[LV.list.length-1];LV.list.push({gid:l.gid,time:l.time,diff:l.diff});drawList()};
     $$('[data-del]',lst).forEach(b=>b.onclick=()=>{LV.list.splice(+b.dataset.del,1);drawList()});
+    lst.onclick=e=>{const b=e.target.closest('button');if(!b||lvMatchOn())return;const d=b.dataset,L=LV.list,T=L[0].time;
+      if(d.lpre){const S=d.lpre[0]==='s'?getSets()[+d.lpre.slice(1)]:{name:PRESETS[+d.lpre.slice(1)][0],slots:PRESETS[+d.lpre.slice(1)][1].map(g=>({g,d:'normal'})),time:30};
+        const l=S.slots.map(x=>({gid:x.g.startsWith('q:')?slotGame(x.g).id:x.g,time:LV_TIMES.includes(S.time)?S.time:30,diff:x.d})).filter(x=>liveOk(x.gid)).slice(0,10);if(!l.length){toast('대결에서 할 수 있는 게임이 없어요');return}LV.list=l;const n=$('#lvSetN');if(n&&d.lpre[0]==='s')n.value=S.name||'';toast(`'${setTitle(S)}' 게임 ${l.length}개를 넣었어요`)}
+      else if(d.lall){const v=d.lall;L.forEach((x,i)=>x.diff=v==='up'?(L.length<2?'normal':['easy','normal','hard'][Math.min(2,Math.floor(i*3/L.length))]):v)}
+      else if(d.lcnt){const k=+d.lcnt;const P=PRESETS.map(p=>p[1]).flat().filter(g=>liveOk(g));while(L.length<k){const used=new Set(L.map(x=>x.gid));L.push({gid:P.find(g=>!used.has(g))||L[L.length-1].gid,time:T,diff:'normal'})}L.length=k}
+      else if(d.ltime){L.forEach(x=>x.time=+d.ltime)}
+      else if(d.ldiff){L[+b.closest('.lvrow').dataset.i].diff=d.ldiff}else return;drawList()};
     const n=LV.list.length,sum=LV.list.reduce((a,x)=>a+x.time,0);$('#lvPlan').textContent=`게임 ${n}개 · 약 ${Math.ceil((sum+n*14)/60)}분`;
-    $('#lvHow').textContent=n===1?(lvGame(LV.list[0].gid).how||''):''};
+    $('#lvHow').textContent=n===1&&lvMatchOn()?(lvGame(LV.list[0].gid).how||''):''};
+  const drawSets=()=>{const sb=$('#lvSetBox');if(!sb)return;if(lvMatchOn()){sb.innerHTML='';return}const L=getSets();
+    sb.innerHTML=`<div class="field" style="margin:0 0 8px"><label for="lvSetL" class="lb">저장한 세트 불러오기</label><div class="btns" style="margin:0"><select id="lvSetL" style="flex:1;min-width:180px"><option value="">세트를 고르세요 (${L.length}개)</option>${L.map((S,i)=>`<option value="s${i}">${esc(setTitle(S))} · ${S.slots.length}개</option>`).join('')}<optgroup label="추천 세트">${PRESETS.map((P,i)=>`<option value="p${i}">${esc(P[0])}</option>`).join('')}</optgroup></select><button class="btn sm" type="button" id="lvSetDel">고른 세트 삭제</button></div></div>
+     <div class="field" style="margin:0"><label for="lvSetN" class="lb">지금 목록을 세트로 저장</label><div class="btns" style="margin:0"><input id="lvSetN" maxlength="30" placeholder="예: 3반 순발력 대회" style="flex:1;min-width:180px"><button class="btn sm pri" type="button" id="lvSetSave">${ico('star')}세트로 저장</button></div></div>
+     ${BUILD==='admin'?`<details style="margin-top:8px"><summary class="mut small">인터넷 없이 한 기기로 돌아가며 하기 · 학생이 각자 따로 하기(결과 코드)</summary><div class="btns" style="margin-top:6px"><button class="btn sm" type="button" id="lvSetOther">이 목록으로 열기</button></div></details>`:''}`;
+    const toSet=name=>{const slots=LV.list.map(x=>({g:/^bank-\d+-\d$/.test(x.gid)?'q:'+x.gid.split('-')[1]+':'+x.gid.split('-')[2]:x.gid,d:x.diff})).filter(x=>POOL.includes(x.g));return{name,slots,time:LV.list[0].time}};
+    $('#lvSetL').onchange=e=>{const v=e.target.value;if(!v)return;const S=v[0]==='s'?getSets()[+v.slice(1)]:{name:PRESETS[+v.slice(1)][0],slots:PRESETS[+v.slice(1)][1].map(g=>({g,d:'normal'})),time:30};
+      const T=LV_TIMES.includes(S.time)?S.time:30;const l=S.slots.map(x=>({gid:x.g.startsWith('q:')?slotGame(x.g).id:x.g,time:T,diff:x.d})).filter(x=>liveOk(x.gid)).slice(0,10);
+      if(!l.length){toast('이 세트에는 대결에서 할 수 있는 게임이 없어요');return}if(l.length<S.slots.length)toast(`${S.slots.length-l.length}개는 대결에서 못 해서 뺐어요`);else toast(`'${setTitle(S)}' 세트를 불러왔어요`);LV.list=l;drawList()};
+    $('#lvSetDel').onclick=()=>{const v=$('#lvSetL').value;if(!v||v[0]!=='s'){toast('삭제할 내 세트를 먼저 고르세요');return}const b=$('#lvSetDel');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제';return}const L=getSets();L.splice(+v.slice(1),1);saveSets(L);toast('세트를 삭제했어요');drawSets()};
+    $('#lvSetSave').onclick=()=>{const S=toSet($('#lvSetN').value.trim()||'게임 세트');if(!S.slots.length){toast('세트로 저장할 수 있는 게임이 없어요');return}if(S.slots.length<LV.list.length)toast('내가 만든 게임은 세트에 넣을 수 없어서 뺐어요');const L=getSets();const i=L.findIndex(x=>x.name===S.name);if(i>=0)L[i]=S;else L.unshift(S);saveSets(L.slice(0,30));toast(`'${S.name}' 세트로 저장했어요`);drawSets()};
+    const o=$('#lvSetOther');if(o)o.onclick=()=>{const S=toSet($('#lvSetN').value.trim()||'게임 세트');if(!S.slots.length){toast('이 목록은 세트로 열 수 없어요');return}adSet(S,-1)}};
+  LV.drawSets=drawSets;drawSets();
   LV.drawList=drawList;
   lst.onchange=e=>{const s=e.target.closest('select[data-f]');if(!s)return;const i=+s.closest('.lvrow').dataset.i,f=s.dataset.f;LV.list[i][f]=f==='time'?+s.value:s.value;drawList()};
   $('#lvGo').onclick=()=>{if(LV.phase==='play'){toast('게임이 진행 중이에요');return}if(lvMatchOn()&&LV.mt.mi<LV.mt.list.length-1){lvPlayNext();return}
@@ -4362,7 +4393,7 @@ function lvPlayNext(){const M=LV.mt;clearInterval(LV.nextT);const nx=$('#lvNext'
   if(LV.drawList)LV.drawList();lvHostDraw()}
 function lvRecord(){const M=LV.mt;if(!M||M.mi<0)return;const o=M.per[M.mi]||(M.per[M.mi]={});lvHostList().forEach(x=>{if(x.sc!=null)o[x.nm]=x.sc});
   if(M.rec===LV.rd)return;M.rec=LV.rd;
-  if(M.mi<M.list.length-1){let n=10;const nt=lvGame(M.list[M.mi+1].gid).title;const show=()=>{if(LV.rm)LV.rm.emit('next',{mi:M.mi+1,mn:M.list.length,title:nt,n}).catch(()=>{});const e=$('#lvNext');if(e){e.hidden=false;e.innerHTML=`<b>다음 게임 ${n}초 뒤 자동 시작</b><span class="mut small">${M.mi+2}번째: ${esc(lvGame(M.list[M.mi+1].gid).title)} · 바로 하려면 "다음 게임 시작"을 누르세요</span>`}};show();
+  if(M.mi<M.list.length-1){let n=2;const nt=lvGame(M.list[M.mi+1].gid).title;const show=()=>{if(LV.rm)LV.rm.emit('next',{mi:M.mi+1,mn:M.list.length,title:nt,n}).catch(()=>{});const e=$('#lvNext');if(e){e.hidden=false;e.innerHTML=`<b>곧 다음 게임!</b><span class="mut small">${M.mi+2}번째: ${esc(lvGame(M.list[M.mi+1].gid).title)}</span>`}};show();
     clearInterval(LV.nextT);LV.nextT=setInterval(()=>{n--;if(n<=0){clearInterval(LV.nextT);if(LV.role==='h'&&LV.phase!=='play'&&LV.mt===M)lvPlayNext()}else show()},1000)}
   else{M.done=true;if(M.list.length>1){toast('모든 게임이 끝났어요. 종합 순위를 확인하세요');const sendFin=()=>{const T=lvTotals();if(LV.rm)LV.rm.emit('fin',{n:T.n,rows:T.rows.map(r=>({nm:r.nm,tot:r.tot}))}).catch(()=>{})};[1500,4000].forEach(t=>setTimeout(()=>{if(LV.mt===M)sendFin()},t))}}
   if(LV.drawList)LV.drawList()}
@@ -4525,7 +4556,7 @@ function adEdit(S,idx){S=JSON.parse(JSON.stringify(S));
 function adSet(S,idx){AD.set=S;const code=encodeSet(S);let agg=AD.agg&&AD.agg.code===code?AD.agg:(AD.agg={code,list:[]});
   view.innerHTML=`<a class="back" href="#" data-adh>${ico('back')}관리자 모드</a><h2>${esc(setTitle(S))}</h2>
   <div class="panel"><ol style="padding-left:22px;margin:0;display:grid;gap:4px">${S.slots.map(x=>`<li><b>${esc(slotGame(x.g).title)}</b> <span class="mut small">${DIFF_T[x.d]}${timed(x.g)?` · ${S.time}초`:''}</span></li>`).join('')}</ol><div style="margin-top:8px">${abSummary(S)}</div>
-   <div class="btns" style="margin-top:10px">${idx>=0?`<button class="btn sm" type="button" id="stEdit">${ico('make')}수정</button><button class="btn sm" type="button" id="stDel">${ico('trash')}삭제</button>`:`<button class="btn sm" type="button" id="stKeep">${ico('star')}내 세트로 저장</button>`}</div></div>
+   <div class="btns" style="margin-top:10px"><button class="btn sm pri" type="button" id="stLive">${ico('share')}이 세트로 실시간 대결</button>${idx>=0?`<button class="btn sm" type="button" id="stEdit">${ico('make')}수정</button><button class="btn sm" type="button" id="stDel">${ico('trash')}삭제</button>`:`<button class="btn sm" type="button" id="stKeep">${ico('star')}내 세트로 저장</button>`}</div></div>
   <h3>학생 참가 방법을 고르세요</h3>
   <details open><summary>${ico('versus','style="width:22px;height:22px"')}방법 1. 이 기기 하나로 돌아가며 하기</summary><div class="in"><p class="mut small">태블릿이나 TV에 연결한 기기 하나를 놓고 학생이 차례로 해요. 순위가 바로 나와요.</p>
    <label for="stNames" class="lb">참가자 이름 (한 줄에 한 명)</label><textarea id="stNames" rows="5" placeholder="3번 김민준&#10;7번 이서연&#10;1모둠"></textarea><div class="btns" style="margin-top:8px"><button class="btn pri" type="button" id="stLocal">${ico('play')}돌아가며 시작</button></div></div></details>
@@ -4540,6 +4571,8 @@ function adSet(S,idx){AD.set=S;const code=encodeSet(S);let agg=AD.agg&&AD.agg.co
   <p class="note">점수는 게임마다 단위가 달라요 (터치 수, 맞힌 문제 수, % 등). 합계는 모든 게임 점수를 그대로 더한 값이라, 같은 세트를 한 사람끼리 비교할 때 써 주세요.</p>`;
   const drawRank=()=>{$('#stRB').innerHTML=rankHTML(agg.list)};drawRank();
   if($('#stEdit'))$('#stEdit').onclick=()=>adEdit(S,idx);if($('#stDel'))$('#stDel').onclick=()=>{const L=getSets();L.splice(idx,1);saveSets(L);toast('삭제했어요');adHome()};
+  $('#stLive').onclick=()=>{const L=S.slots.map(x=>({gid:x.g.startsWith('q:')?slotGame(x.g).id:x.g,time:S.time,diff:x.d})).filter(x=>liveOk(x.gid));
+    if(!L.length){toast('실시간 대결에서 할 수 있는 게임이 없어요');return}if(L.length<S.slots.length)toast(`${S.slots.length-L.length}개는 실시간 대결에서 못 해서 빼고 넣었어요`);LV.list=L;location.hash='#live'};
   if($('#stKeep'))$('#stKeep').onclick=()=>{const L=getSets();L.unshift(S);saveSets(L);toast('저장했어요');adSet(S,0)};
   $('#stLocal').onclick=()=>{const names=$('#stNames').value.split('\n').map(s=>s.trim().slice(0,20)).filter(Boolean);if(!names.length){toast('참가자 이름을 한 명 이상 써 주세요');return}
     seqStart(S,names,'local',()=>{agg.list=agg.list.filter(p=>!SQ.players.some(q=>q.nm===p.nm)).concat(SQ.players);adSet(S,idx);setTimeout(()=>$('#stRank').scrollIntoView({behavior:'smooth'}),50)})};
@@ -4630,25 +4663,25 @@ function vHall(i){const C=CENTER[i],x=cGames(C);
   <p class="note">퀴즈 게임은 시작 화면의 "설정 더 바꾸기"에서 문제와 정답을 직접 바꿀 수 있어요. 여러 게임을 묶어 순위를 내려면 관리자 모드에서 게임 세트를 만드세요.</p>`;const bk=view.querySelector('a.back');if(bk)bk.onclick=e=>{e.preventDefault();if(location.hash==='#subjects')vCenter();else location.hash='#subjects'};scrollTo(0,0)}
 /* ================= 관리자 대시보드 ================= */
 function adHome(){const L=getSets();
-  view.innerHTML=adNav('home')+`<section class="adh"><div><span class="adb">ADMIN</span><h1>모션탭 수업 관리</h1><p>게임 세트를 만들고, 세트 코드를 학생에게 나눠 주고, 결과를 모아 순위를 내요.</p>
-   <div class="btns"><button class="btn pri" type="button" id="adNew">${ico('make')}새 게임 세트 만들기</button><button class="btn pri" type="button" data-go="live" style="background:var(--red);border-color:var(--red)">${ico('play')}실시간 대결 방 만들기</button><button class="btn" type="button" data-go="code">${ico('chart')}순위 집계하기</button></div></div>
+  view.innerHTML=adNav('home')+`<section class="adh"><div><span class="adb">ADMIN</span><h1>모션탭 수업 관리</h1><p>실시간 대결 방을 만들고 게임 1~10개를 골라(세트 저장·불러오기) 학생과 함께 해요.</p>
+   <div class="btns"><button class="btn pri" type="button" data-go="live" style="background:var(--red);border-color:var(--red)">${ico('play')}실시간 대결 방 만들기</button><button class="btn" type="button" data-go="pads">${ico('modes')}태블릿 패드 모드</button></div></div>
    <div class="adh-art" aria-hidden="true">${[0,1,2,3,4,5,6,7,8].map(i=>`<i${i===4?' class="on"':''}></i>`).join('')}</div></section>
   <div class="adstats">${[['저장한 세트',L.length,'개','var(--blue)'],['교과 문제',BANK_N,'개','var(--green)'],['세트용 게임',SET_G.length+BANK.length*3,'종','var(--amber)'],['교과',BANK.length,'개','var(--pink)']].map(([l,v,u,c])=>`<div class="ast" style="--c:${c}"><small>${l}</small><b>${v}<i>${u}</i></b></div>`).join('')}</div>
   <h3 class="adh3">수업 진행 순서</h3>
-  <div class="adsteps">${[['1','세트 만들기','게임 개수와 난이도를 골라요','make'],['2','코드 나눠 주기','학생용 앱 링크와 세트 코드를 단톡방에','share'],['3','학생 도전','학생이 각자 휴대폰으로 게임','play'],['4','순위 집계','결과 코드를 붙여 넣으면 순위 완성','chart']].map(([n,t,d,ic])=>`<div class="adstep"><span class="n">${n}</span><div><b>${t}</b><small>${d}</small></div>${ico(ic)}</div>`).join('')}</div>
-  <h3 class="adh3">빠르게 시작하기</h3>
+  <div class="adsteps">${[['1','대결 방 만들기','선생님 비밀번호로 방을 열어요','play'],['2','게임 고르기','1~10개 · 저장한 세트 불러오기','make'],['3','학생 입장','방 번호를 넣고 각자 휴대폰으로','share'],['4','실시간 순위','게임마다·종합 순위가 바로 나와요','chart']].map(([n,t,d,ic])=>`<div class="adstep"><span class="n">${n}</span><div><b>${t}</b><small>${d}</small></div>${ico(ic)}</div>`).join('')}</div>
+  <h3 class="adh3">추천 세트로 대결하기</h3>
   <div class="grid">${PRESETS.map(([t,g],i)=>`<button class="card" type="button" data-pre="${i}" style="--c:${['var(--amber)','var(--purple)','var(--green)','var(--blue)'][i]}"><div class="ic">${ico(['react','brain','body','book'][i])}</div><div><b>${esc(t)}</b><span>${g.map(x=>esc(slotGame(x).title)).join(' → ')}</span></div></button>`).join('')}</div>
-  <h3 class="adh3">내 게임 세트 <span class="mut small">${L.length}개</span></h3>
-  ${L.length?`<div class="grid">${L.map((S,i)=>`<button class="card" type="button" data-set="${i}" style="--c:var(--green)"><div class="ic">${ico('modes')}</div><div><b>${esc(setTitle(S))}</b><span>${S.slots.map(x=>esc(slotGame(x.g).title)).join(' → ')}</span><div class="tags"><i class="tag">${encodeSet(S)}</i></div></div></button>`).join('')}</div>`:'<p class="note">아직 만든 세트가 없어요. 위의 "빠르게 시작하기"를 누르면 바로 만들 수 있어요.</p>'}
-  <div class="panel" id="adCodeBox"><h3 style="margin-top:0">세트 코드로 열기 · 순위 집계</h3><p class="mut small">다른 기기에서 만든 세트도 코드를 넣으면 열려요. 연 다음 학생 결과 코드를 붙여 넣어 순위를 내요.</p><input type="text" id="adCode" placeholder="MT..-....-....-....-...." autocomplete="off"><div class="btns" style="margin-top:8px"><button class="btn sm pri" type="button" id="adLoad">열기</button></div></div>
+  <h3 class="adh3">내 게임 세트로 대결하기 <span class="mut small">${L.length}개</span></h3>
+  ${L.length?`<div class="grid">${L.map((S,i)=>`<button class="card" type="button" data-set="${i}" style="--c:var(--green)"><div class="ic">${ico('modes')}</div><div><b>${esc(setTitle(S))}</b><span>${S.slots.map(x=>esc(slotGame(x.g).title)).join(' → ')}</span><div class="tags"><i class="tag">${encodeSet(S)}</i></div></div></button>`).join('')}</div>`:'<p class="note">아직 저장한 세트가 없어요. 대결 방에서 게임을 고른 뒤 "세트로 저장"을 누르면 여기에 생겨요.</p>'}
+  <details class="panel" id="adCodeBox"><summary><b>학생이 각자 따로 한 결과 모으기 (세트 코드)</b></summary><p class="mut small">다른 기기에서 만든 세트도 코드를 넣으면 열려요. 연 다음 학생 결과 코드를 붙여 넣어 순위를 내요.</p><input type="text" id="adCode" placeholder="MT..-....-....-....-...." autocomplete="off"><div class="btns" style="margin-top:8px"><button class="btn sm pri" type="button" id="adLoad">열기</button></div></details>
   <h3 class="adh3">전체 관리</h3>
   <div class="grid">${[['live','실시간 대결 방 만들기','학생은 각자 휴대폰으로 방 번호 입력','play','var(--red)'],['pads','태블릿 패드 모드','태블릿 여러 대를 모션탭 패드처럼 · 최대 30대','modes','var(--blue)'],['make','나만의 게임 만들기','아이디어 18개 · 퀴즈·O/X·짝 맞추기·순서 등 12가지 방식','make','var(--green)'],['a-bank','교과 문제 관리',`12교과 × 3수준 · ${BANK_N}문제`,'book','var(--green)'],['a-vid','영상 · 이론 관리',`영상 ${VID_N}개 · 이론 ${THEORY.length}개`,'brain','var(--purple)'],['a-sport','체육 종목 관리',`종목별 이론 · 영상 ${SPORT_VN()}개`,'body','var(--blue)'],['a-games','게임 관리',`학생에게 보일 게임과 메뉴 고르기`,'modes','var(--pink)'],['a-share','배포 · 설정',`다른 선생님에게 나눠 주기`,'share','var(--amber)']].map(([k,t,d,ic,c])=>`<button class="card" type="button" data-go="${k}" style="--c:${c}"><div class="ic">${ico(ic)}</div><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>
   ${store.persist?'':'<p class="note warn">이 화면에서는 기기 저장이 막혀 있어 세트가 접속 중에만 남아요. 세트 코드를 복사해 두면 언제든 다시 열 수 있어요.</p>'}`;
-  $('#adNew').onclick=()=>adEdit({name:'',slots:PRESETS[0][1].map(g=>({g,d:'normal'})),time:30},-1);
-  $$('[data-pre]',view).forEach(b=>b.onclick=()=>{const P=PRESETS[+b.dataset.pre];adEdit({name:P[0],slots:P[1].map(g=>({g,d:'normal'})),time:30},-1)});
-  $$('[data-set]',view).forEach(b=>b.onclick=()=>adSet(getSets()[+b.dataset.set],+b.dataset.set));
+  const toLive=S=>{const l=S.slots.map(x=>({gid:x.g.startsWith('q:')?slotGame(x.g).id:x.g,time:LV_TIMES.includes(S.time)?S.time:30,diff:x.d})).filter(x=>liveOk(x.gid)).slice(0,10);if(!l.length){toast('대결에서 할 수 있는 게임이 없어요');return}LV.list=l;toast(`'${setTitle(S)}' 게임 ${l.length}개를 넣었어요. 방을 만들면 바로 시작할 수 있어요.`);location.hash='#live'};
+  $$('[data-pre]',view).forEach(b=>b.onclick=()=>{const P=PRESETS[+b.dataset.pre];toLive({name:P[0],slots:P[1].map(g=>({g,d:'normal'})),time:30})});
+  $$('[data-set]',view).forEach(b=>b.onclick=()=>toLive(getSets()[+b.dataset.set]));
   $('#adLoad').onclick=()=>{const S=decodeSet($('#adCode').value);if(!S){toast('세트 코드가 올바르지 않아요');return}S.name='불러온 세트';adSet(S,-1)};
-  $$('[data-go]',view).forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='code'){$('#adCodeBox').scrollIntoView({behavior:'smooth'});$('#adCode').focus()}else location.hash='#'+k})}
+  $$('[data-go]',view).forEach(b=>b.onclick=()=>{const k=b.dataset.go;location.hash='#'+k})}
 /* ================= 관련 이론 ================= */
 const THEORY=[
  ['저학년(초1~2) 놀이 중심 신체활동','2022 개정 교육과정 · 통합교과 즐거운 생활','var(--green)','초등 1~2학년에는 체육이 따로 없고, 통합교과(바른·슬기로운·즐거운 생활) 안에서 놀이와 신체 표현으로 몸을 움직여요. 규칙이 단순하고 바로 결과가 보이는 놀이가 잘 맞아요.','모션탭은 "불이 켜지면 터치"처럼 규칙이 한 줄이라 저학년에 좋아요. 시간은 20~30초로 짧게, 패드는 4개 이하로 시작하고, 성공하면 바로 칭찬해 줘요.'],
@@ -5587,11 +5620,12 @@ function vGuide(){const cap=[['효과음 (Web Audio)','지원','지원','첫 터
 function route(){cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[];view.onclick=null;const h=(location.hash||'#home').slice(1);
   if(h.startsWith('cat-')&&CATS[h.slice(4)])vCat(h.slice(4));
   else if(h==='pad'||h.startsWith('pad-'))vPad(h.slice(4));
+  else if(h.startsWith('live-'))vLive(h.slice(5));
   else if(h.startsWith('join-'))vJoin(decodeURIComponent(h.slice(5)));
   else ({...(BUILD==='admin'?{home:vAdmin,admin:vAdmin,'a-games':adGames,'a-bank':()=>adBank(0,0),'a-vid':adVid,'a-theory':adTheory,'a-share':adShare,'a-sport':()=>adSport(0),pads:vPads}:{}),subjects:vCenter,padguide:vPadGuide,make:vMake,box:vBox,records:vRecords,guide:vGuide,live:vLive,join:vJoin,effects:vEffects,theory:()=>vLearn('theory'),learn:()=>vLearn('theory'),videos:()=>vLearn('video'),sports:()=>vLearn('sport')}[h]||vHome)();
   const t={home:'',make:'나만의 게임 만들기',box:'보관함',records:'기록',guide:'사용 방법',subjects:'교과 게임센터',live:'실시간 대결',admin:'관리자 모드',join:'세트 참가',pads:'태블릿 패드',padguide:'태블릿 패드 사용 방법',effects:'모션탭 효과'}[h];document.title='MOTION TAP STUDIO'+(t?' · '+t:'');scrollTo(0,0)}
 addEventListener('hashchange',()=>{SQ.on=false;if(P.on){if(P.cfg&&P.cfg.battle&&location.hash==='#live')return;endGame()}route()});
-applyPrefs();if(BUILD==='admin'){document.title='MOTION TAP STUDIO 관리자';const bb=$('.brand b');if(bb)bb.insertAdjacentHTML('beforeend',' <em style="color:var(--amber)">ADMIN</em>')}route();if(BUILD!=='admin'&&!/^#(pad|join-)/.test(location.hash))showIntro();
+applyPrefs();if(BUILD==='admin'){document.title='MOTION TAP STUDIO 관리자';const bb=$('.brand b');if(bb)bb.insertAdjacentHTML('beforeend',' <em style="color:var(--amber)">ADMIN</em>')}route();if(BUILD!=='admin'&&!/^#(pad|join-|live-)/.test(location.hash))showIntro();
 }
 </script>
 </body>
