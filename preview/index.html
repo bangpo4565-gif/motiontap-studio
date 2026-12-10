@@ -5438,7 +5438,9 @@ function trForm(){const t=PH.ed||(PH.ed=trDef());const OP=PH.edOpen||(PH.edOpen=
      +fld('센서 민감도',`<div style="display:flex;align-items:center;gap:10px"><span>Min</span><input type="range" data-n="sens" min="1" max="10" value="${t.sens}" style="flex:1"><span>Max</span><b style="font-size:26px;min-width:30px;text-align:center" id="fSens">${t.sens}</b></div>`,t.sensor==='laser'?'높을수록 작은 움직임에도 반응':'낮을수록 조금 더 오래 눌러야 인식 (실수 터치 방지)')
      +fld('센서터치 신체부위',`<select data-s="body">${TR_BODY.map(([v,n])=>`<option value="${v}"${t.body===v?' selected':''}>${n}</option>`).join('')}</select>`,'패드 화면에 "발로 터치"처럼 표시돼요'))}
   ${step(7,'세트 수와 쉬는 시간',`<div class="btns" style="margin:0;align-items:center">세트 수 <select data-sn="sets">${[1,2,3,4,5,6,8,10].map(v=>`<option value="${v}"${+t.sets===v?' selected':''}>${v}회</option>`).join('')}</select> 쉬는 시간 <select data-sn="rest">${[0,5,10,15,20,30,45,60,90,120].map(v=>`<option value="${v}"${+t.rest===v?' selected':''}>${v}초</option>`).join('')}</select></div>`)}
-  ${step(8,'설치 형태',`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><select data-s="layout">${TR_LAY.map(v=>`<option${t.layout===v?' selected':''}>${v}</option>`).join('')}</select>${phLayoutSvg(t,150)}</div>`)}
+  ${step(8,'설치 형태',`<div class="field"><span class="lb">기본 모양에서 고르기</span><select data-s="layout">${TR_LAY.map(v=>`<option value="${v}"${t.layout===v?' selected':''}>${v==='자유'?'자유 (직접 끌어서 놓기)':v}</option>`).join('')}</select></div>
+     <div class="field"><span class="lb">패드를 손가락(마우스)으로 끌어서 옮기기 <span class="mut small" style="font-weight:400">· 옮기면 '자유'로 바뀌고 그 자리가 저장돼요</span></span><div id="trLayEd" style="touch-action:none;user-select:none;display:inline-block;cursor:grab">${phLayoutSvg(t,Math.min(320,Math.max(240,innerWidth-90)))}</div>
+     <div class="btns" style="margin-top:6px"><button class="btn sm" type="button" id="trLayGrid">격자로 정리</button>${t.layout==='자유'&&t.pos?`<button class="btn sm" type="button" id="trLayReset">옮긴 자리 지우기</button>`:''}</div></div>`)}
   ${step(9,'운동 요소 · 분류 · 동영상',fld('운동 요소',tog('el',TR_EL,t.el))+fld('카테고리',phSeg('f_cat',TR_CAT.map(c=>[c,c]),t.cat,'data-f="cat"'))+fld('추천성별',phSeg('f_gender',[['전체','전체'],['남성','남성'],['여성','여성']],t.gender,'data-f="gender"'))+fld('추천연령',tog('age',TR_AGE,t.age))+fld('동영상',`<input data-s="video" value="${esc(t.video)}" placeholder="운동설명 동영상 URL 주소를 입력하세요 (유튜브 등)">`))}
   <div class="panel" id="trPrevP" style="border-color:var(--green,#2dff7a)"><h3 style="margin-top:0">▶ 미리보기 <span class="mut small" style="font-weight:400">· 불이 켜진 패드를 눌러 보세요</span></h3>
    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div id="trPrev" style="cursor:pointer"></div><div style="flex:1;min-width:200px"><p id="trPrevSum" style="margin:0 0 8px;font-weight:700"></p><p class="mut small" id="trPrevNow" style="margin:0 0 8px"></p><p style="margin:0">터치 <b id="trPrevHit" style="font-size:24px">0</b></p></div></div></div>
@@ -5453,12 +5455,20 @@ function trForm(){const t=PH.ed||(PH.ed=trDef());const OP=PH.edOpen||(PH.edOpen=
     if(sgx&&sgx.dataset.f){const f=sgx.dataset.f,v=b.dataset.v;t[f]=['hold','k'].includes(f)?+v:v;if(f==='mode'&&['reversi','comp'].includes(v)&&t.players<2)t.players=2;trForm();return}
     if(ar){const a=t[ar.dataset.arr],v=b.dataset.v,i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);trForm();return}};
   B.oninput=e=>{const x=e.target;if(x.dataset.s){t[x.dataset.s]=x.value;if(x.dataset.s==='title')trPrevSum()}if(x.dataset.n){t[x.dataset.n]=+x.value;if(x.dataset.n==='sens')$('#fSens').textContent=x.value;trPrevSum()}};
-  B.onchange=e=>{const x=e.target;if(x.dataset.sn){t[x.dataset.sn]=+x.value;trForm()}else if(x.dataset.s==='layout'){t.layout=x.value;trForm()}else if(x.dataset.n==='taps'){t.taps=Math.max(1,Math.min(PAD_MAX,+x.value||1));trForm()}};
+  B.onchange=e=>{const x=e.target;if(x.dataset.sn){t[x.dataset.sn]=+x.value;trForm()}else if(x.dataset.s==='layout'){t.layout=x.value;if(x.value!=='자유')t.pos=null;trForm()}else if(x.dataset.n==='taps'){t.taps=Math.max(1,Math.min(PAD_MAX,+x.value||1));trForm()}};
   const save=()=>{const err=trCheck(t);if(err){$('#trFMsg').textContent=err;return null}if(!t.id)t.id='m'+Date.now().toString(36);const a=trMine().filter(x=>x.id!==t.id);const o=JSON.parse(JSON.stringify(t));delete o.base;delete o.shared;a.push(o);store.set('mts-trains',a);trPut(o).then(ok=>{TRS.msg=ok?'저장했어요. 이 사이트를 여는 모든 선생님 목록에 나와요.':'이 기기에는 저장했지만 모두의 목록에는 못 올렸어요 (인터넷 확인).';trSync(true)});return trFull(o)};
   $('#trSave').onclick=()=>{const s=save();if(s){clearInterval(PH.pvT);PH.tab='list';PH.f.my=1;PH.f.cat='전체';phMain()}};
   $('#trSaveRun').onclick=()=>{const s=save();if(s){clearInterval(PH.pvT);PH.tr=s;PH.tab='run';PH.sets=[];phMain()}};
   $('#trCancel').onclick=()=>{clearInterval(PH.pvT);PH.tab='list';phMain()};
-  trPrevStart()}
+  trLayWire(t);trPrevStart()}
+function trLayWire(t){const ed=$('#trLayEd');if(!ed)return;const W=()=>Math.min(320,Math.max(240,innerWidth-90));let drag=0;
+  const pt=e=>{const r=ed.querySelector('svg').getBoundingClientRect();return[Math.round(Math.max(5,Math.min(95,(e.clientX-r.left)/r.width*100))),Math.round(Math.max(5,Math.min(95,(e.clientY-r.top)/r.height*100)))]};
+  const snap=()=>{const P={};$$('#trLayEd circle[data-pad]').forEach(c=>P[c.dataset.pad]=[+c.getAttribute('cx'),+c.getAttribute('cy')]);return P};
+  ed.onpointerdown=e=>{const c=e.target.closest('circle[data-pad]');if(!c)return;e.preventDefault();if(t.layout!=='자유'||!t.pos){t.pos=snap();t.layout='자유'}drag=+c.dataset.pad;try{ed.setPointerCapture(e.pointerId)}catch(x){}ed.style.cursor='grabbing'};
+  ed.onpointermove=e=>{if(!drag)return;t.pos[drag]=pt(e);ed.innerHTML=phLayoutSvg(t,W());const c=ed.querySelector(`circle[data-pad="${drag}"]`);if(c)c.setAttribute('stroke','#ffd23d')};
+  ed.onpointerup=ed.onpointercancel=()=>{if(!drag)return;drag=0;ed.style.cursor='grab';const y=scrollY;trForm();scrollTo(0,y)};
+  const g=$('#trLayGrid');if(g)g.onclick=()=>{const n=trPrevN(t),c=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/c),P={};for(let i=0;i<n;i++){const r=Math.floor(i/c),j=i%c;P[i+1]=[c===1?50:15+j*(70/(c-1)),rows===1?50:15+r*(70/(rows-1))]}t.pos=P;t.layout='자유';const y=scrollY;trForm();scrollTo(0,y)};
+  const rs=$('#trLayReset');if(rs)rs.onclick=()=>{t.pos=null;const y=scrollY;trForm();scrollTo(0,y)}}
 /* 훈련 만들기 미리보기: 고른 방식대로 패드 불빛이 바뀌어요 (누르면 다음 불) */
 function trPrevN(t){return Math.max(1,Math.min(PAD_MAX,t.mode==='custom'?Math.max(1,...t.prog.flatMap(r=>phPads(r.p))):t.taps))}
 function trPrevSum(){const e=$('#trPrevSum');if(!e)return;const t=PH.ed;const P=trNeedP(t);e.textContent=`${t.title||'제목 없음'} · ${PM[t.mode][0]} · ${trEndTxt(t)} · 패드 ${trPrevN(t)}개${P>1?` · ${P}명`:''}${+t.sets>1?` · ${t.sets}세트`:''}`}
@@ -5524,6 +5534,7 @@ function phLayoutSvg(t,w,hl){const n=Math.max(1,Math.min(PAD_MAX,t.mode==='custo
     else if(L==='지그재그'){x=n===1?50:8+i*(84/(n-1));y=i%2?68:32}
     else if(L==='사각형'){const c=Math.ceil(Math.sqrt(n)),r=Math.floor(i/c),j=i%c,rows=Math.ceil(n/c);x=c===1?50:12+j*(76/(c-1));y=rows===1?50:12+r*(76/(rows-1))}
     else{x=10+((i*37)%80);y=12+((i*53)%76)}pos.push([x,y])}
+  if(L==='자유'&&t.pos&&typeof t.pos==='object')for(let i=0;i<n;i++){const q=t.pos[i+1];if(Array.isArray(q)&&q.length===2)pos[i]=[Math.max(5,Math.min(95,+q[0]||50)),Math.max(5,Math.min(95,+q[1]||50))]}
   const rr=Math.max(3.2,Math.min(8,40/Math.sqrt(n)));
   const lab=L==='동서남북(십자)'?'<text x="50" y="6" font-size="5" text-anchor="middle" fill="#9fb3e8">북</text><text x="50" y="99" font-size="5" text-anchor="middle" fill="#9fb3e8">남</text><text x="97" y="52" font-size="5" text-anchor="middle" fill="#9fb3e8">동</text><text x="3" y="52" font-size="5" text-anchor="middle" fill="#9fb3e8">서</text>':'';
   return `<svg viewBox="0 0 100 100" width="${w}" height="${w}" style="background:#0a1024;border-radius:12px;border:1px solid #ffffff22" aria-label="설치 형태 ${esc(L)}">${lab}${pos.map(([x,y],i)=>{const g=Math.min(P-1,Math.floor(i/per));const c=P>1?PADC[PLC[g]]:PADC[t.color||'cyan'];return `<circle data-pad="${i+1}" cx="${x}" cy="${y}" r="${rr}" fill="${hl&&hl[i+1]?PADC[hl[i+1]]:'#111'}" stroke="${c}" stroke-width="1.6"/><text x="${x}" y="${y+rr*.38}" font-size="${rr}" text-anchor="middle" fill="${hl&&hl[i+1]?'#000':'#fff'}" font-weight="700" pointer-events="none">${i+1}</text>`}).join('')}</svg>`}
