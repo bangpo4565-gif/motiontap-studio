@@ -4393,7 +4393,7 @@ function lvPlayNext(){const M=LV.mt;clearInterval(LV.nextT);const nx=$('#lvNext'
   if(LV.drawList)LV.drawList();lvHostDraw()}
 function lvRecord(){const M=LV.mt;if(!M||M.mi<0)return;const o=M.per[M.mi]||(M.per[M.mi]={});lvHostList().forEach(x=>{if(x.sc!=null)o[x.nm]=x.sc});
   if(M.rec===LV.rd)return;M.rec=LV.rd;
-  if(M.mi<M.list.length-1){let n=10;const nt=lvGame(M.list[M.mi+1].gid).title;const show=()=>{if(LV.rm)LV.rm.emit('next',{mi:M.mi+1,mn:M.list.length,title:nt,n}).catch(()=>{});const e=$('#lvNext');if(e){e.hidden=false;e.innerHTML=`<b>다음 게임 ${n}초 뒤 자동 시작</b><span class="mut small">${M.mi+2}번째: ${esc(lvGame(M.list[M.mi+1].gid).title)} · 바로 하려면 "다음 게임 시작"을 누르세요</span>`}};show();
+  if(M.mi<M.list.length-1){let n=2;const nt=lvGame(M.list[M.mi+1].gid).title;const show=()=>{if(LV.rm)LV.rm.emit('next',{mi:M.mi+1,mn:M.list.length,title:nt,n}).catch(()=>{});const e=$('#lvNext');if(e){e.hidden=false;e.innerHTML=`<b>곧 다음 게임!</b><span class="mut small">${M.mi+2}번째: ${esc(lvGame(M.list[M.mi+1].gid).title)}</span>`}};show();
     clearInterval(LV.nextT);LV.nextT=setInterval(()=>{n--;if(n<=0){clearInterval(LV.nextT);if(LV.role==='h'&&LV.phase!=='play'&&LV.mt===M)lvPlayNext()}else show()},1000)}
   else{M.done=true;if(M.list.length>1){toast('모든 게임이 끝났어요. 종합 순위를 확인하세요');const sendFin=()=>{const T=lvTotals();if(LV.rm)LV.rm.emit('fin',{n:T.n,rows:T.rows.map(r=>({nm:r.nm,tot:r.tot}))}).catch(()=>{})};[1500,4000].forEach(t=>setTimeout(()=>{if(LV.mt===M)sendFin()},t))}}
   if(LV.drawList)LV.drawList()}
