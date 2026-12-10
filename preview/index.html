@@ -4524,8 +4524,9 @@ function adSet(S,idx){AD.set=S;const code=encodeSet(S);let agg=AD.agg&&AD.agg.co
   <details open><summary>${ico('versus','style="width:22px;height:22px"')}방법 1. 이 기기 하나로 돌아가며 하기</summary><div class="in"><p class="mut small">태블릿이나 TV에 연결한 기기 하나를 놓고 학생이 차례로 해요. 순위가 바로 나와요.</p>
    <label for="stNames" class="lb">참가자 이름 (한 줄에 한 명)</label><textarea id="stNames" rows="5" placeholder="3번 김민준&#10;7번 이서연&#10;1모둠"></textarea><div class="btns" style="margin-top:8px"><button class="btn pri" type="button" id="stLocal">${ico('play')}돌아가며 시작</button></div></div></details>
   <details open><summary>${ico('share','style="width:22px;height:22px"')}방법 2. 학생 각자 휴대폰으로 하기</summary><div class="in">
-   <ol style="padding-left:20px;margin:0 0 10px;display:grid;gap:4px"><li><b>학생용 앱 링크</b>와 아래 <b>세트 코드</b>를 학급 단톡방에 보내요.</li><li>학생은 링크로 들어가 <b>세트 참가하기</b>에 코드와 이름을 넣고 5개 게임을 해요.</li><li>끝나면 학생 화면에 나오는 <b>결과 코드</b>를 단톡방에 붙여 넣게 해요.</li><li>선생님은 단톡방 내용을 통째로 복사해 아래 칸에 붙여 넣으면 순위가 나와요.</li></ol>
-   <div class="lvcode" style="text-align:center"><div class="mut small">세트 코드</div><div class="code" style="font-size:clamp(26px,8vw,46px);letter-spacing:.02em">${code}</div></div>
+   <ol style="padding-left:20px;margin:0 0 10px;display:grid;gap:4px"><li>학생이 휴대폰으로 아래 <b>QR</b>을 찍거나, 단톡방에 보낸 <b>링크</b>를 눌러요. (세트 참가하기에 <b>4자리 번호</b>를 넣어도 돼요)</li><li>이름을 넣고 5개 게임을 해요.</li><li>끝나면 학생 화면에 나오는 <b>결과 코드</b>를 단톡방에 붙여 넣게 해요.</li><li>선생님은 단톡방 내용을 통째로 복사해 아래 칸에 붙여 넣으면 순위가 나와요.</li></ol>
+   <div class="panel" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:center;margin:0"><div style="text-align:center"><div class="mut small">세트 번호</div><div class="phcode" id="stShort">····</div><p class="mut small" id="stUrl" style="max-width:320px;overflow-wrap:anywhere;margin:4px 0 0">번호를 만드는 중…</p></div><div id="stQr" style="width:200px"></div></div>
+   <details style="margin-top:8px"><summary class="mut small">긴 세트 코드 보기 (인터넷이 안 될 때)</summary><div class="code" style="font-size:20px;letter-spacing:.02em;text-align:center;padding:8px">${code}</div></details>
    <div class="btns" style="justify-content:center;margin-top:8px"><button class="btn sm" type="button" id="stCopy">${ico('copy')}참가 안내문 복사</button></div>
    <label for="stPaste" class="lb" style="display:block;margin-top:14px">학생 결과 붙여 넣기 (여러 명 한꺼번에)</label><textarea id="stPaste" rows="4" placeholder="#MTR MT..  3번 김민준 | 12-8-15-6-4 | 총 45점 | A1B2"></textarea>
    <div class="btns" style="margin-top:8px"><button class="btn grn" type="button" id="stAgg">${ico('chart')}순위 집계</button><button class="btn sm" type="button" id="stClr">비우기</button></div><p class="mut small" id="stMsg" role="status"></p></div></details>
@@ -4536,17 +4537,29 @@ function adSet(S,idx){AD.set=S;const code=encodeSet(S);let agg=AD.agg&&AD.agg.co
   if($('#stKeep'))$('#stKeep').onclick=()=>{const L=getSets();L.unshift(S);saveSets(L);toast('저장했어요');adSet(S,0)};
   $('#stLocal').onclick=()=>{const names=$('#stNames').value.split('\n').map(s=>s.trim().slice(0,20)).filter(Boolean);if(!names.length){toast('참가자 이름을 한 명 이상 써 주세요');return}
     seqStart(S,names,'local',()=>{agg.list=agg.list.filter(p=>!SQ.players.some(q=>q.nm===p.nm)).concat(SQ.players);adSet(S,idx);setTimeout(()=>$('#stRank').scrollIntoView({behavior:'smooth'}),50)})};
-  $('#stCopy').onclick=()=>copy(`[모션탭 게임 세트] ${setTitle(S)}\n1) 앱 링크로 들어가서 "세트 참가하기"를 눌러요.\n2) 세트 코드: ${code}\n3) 이름을 쓰고 5개 게임을 해요.\n4) 끝나면 나오는 결과 코드를 이 방에 붙여 넣어 주세요.`);
+  let short='';const showShort=n=>{short=n;const u=joinUrl(n);$('#stShort').textContent=n;$('#stUrl').innerHTML='<b>'+esc(u)+'</b>';$('#stQr').innerHTML='';qr($('#stQr'),u,'')};
+  const sc=store.get('mts-setshort',{});if(sc[code])showShort(sc[code]);
+  setShortPut(code).then(n=>{const m=store.get('mts-setshort',{});m[code]=n;store.set('mts-setshort',m);if($('#stShort'))showShort(n)}).catch(()=>{if(!short&&$('#stUrl')){const u=joinUrl(code);$('#stShort').textContent='QR';$('#stUrl').textContent='인터넷 연결이 안 돼서 4자리 번호를 못 만들었어요. QR은 그대로 쓸 수 있어요.';$('#stQr').innerHTML='';qr($('#stQr'),u,'')}});
+  $('#stCopy').onclick=()=>copy(`[모션탭 게임 세트] ${setTitle(S)}\n1) 이 링크를 눌러요: ${short?joinUrl(short):joinUrl(code)}\n${short?`   (또는 앱의 "세트 참가하기"에 번호 ${short})\n`:''}2) 이름을 쓰고 5개 게임을 해요.\n3) 끝나면 나오는 결과 코드를 이 방에 붙여 넣어 주세요.`);
   $('#stAgg').onclick=()=>{const r=parseResults($('#stPaste').value,code);r.list.forEach(p=>{const i=agg.list.findIndex(q=>q.nm===p.nm);if(i<0)agg.list.push(p);else if(tot(p)>tot(agg.list[i]))agg.list[i]=p});
     $('#stMsg').textContent=`결과 ${r.list.length}명 읽음`+(r.other?` · 다른 세트 결과 ${r.other}개 제외`:'')+(r.bad?` · 고쳐 쓴 것 같은 결과 ${r.bad}개 제외`:'');drawRank()};
   $('#stClr').onclick=()=>{agg.list=[];$('#stPaste').value='';$('#stMsg').textContent='';drawRank()};
   $('#stRC').onclick=()=>{if(!agg.list.length){toast('아직 결과가 없어요');return}copy(rankText(S,agg.list))};scrollTo(0,0)}
 
 /* ---------- 학생: 세트 참가 ---------- */
-function vJoin(){view.innerHTML=`${back()}<h2>세트 참가하기</h2><p class="mut">선생님이 알려 준 세트 코드와 내 이름을 넣으면 게임 5개가 차례로 나와요. 다 끝나면 결과 코드를 선생님께 보내요.</p>
-  <div class="panel"><div class="field"><label for="jC">세트 코드</label><input type="text" id="jC" autocomplete="off" placeholder="MT..-....-....-....-...."></div><div class="field"><label for="jN">내 이름 또는 번호</label><input type="text" id="jN" maxlength="12" autocomplete="off" placeholder="예: 3번 김민준" value="${esc(store.get('lvName',''))}"></div>
+/* 4자리 세트 번호: Supabase 표 pad_trainings 에 id 'set-1234' 로 저장 (title 없음 → 훈련 목록에 안 보임) */
+function joinUrl(n){return padUrl(n).replace('#pad-','#join-')}
+async function setShortPut(code){const T=(await trDb()).from('pad_trainings');const old=store.get('mts-setshort',{})[code];
+  for(let k=0;k<8;k++){const n=k===0&&old?old:String(1000+Math.floor(Math.random()*9000));const {data,error}=await T.select('data').eq('id','set-'+n).limit(1);if(error)throw error;
+    const ex=data&&data[0]&&data[0].data;if(ex&&ex.code!==code)continue;const r=await T.upsert({id:'set-'+n,data:{kind:'set',code},updated_at:new Date().toISOString()});if(r.error)throw r.error;return n}throw new Error('full')}
+async function setShortGet(n){const {data,error}=await (await trDb()).from('pad_trainings').select('data').eq('id','set-'+n).limit(1);if(error)throw error;return data&&data[0]&&data[0].data&&data[0].data.code||''}
+function vJoin(pre){pre=String(pre||'').trim();view.innerHTML=`${back()}<h2>세트 참가하기</h2><p class="mut">${pre?'내 이름이나 번호를 넣고 참가하기를 누르세요. 게임 5개가 차례로 나와요.':'선생님이 알려 준 4자리 세트 번호와 내 이름을 넣으면 게임 5개가 차례로 나와요.'} 다 끝나면 결과 코드를 선생님께 보내요.</p>
+  <div class="panel"><div class="field"><label for="jC">세트 번호</label><input type="text" id="jC" autocomplete="off" inputmode="${/^MT/.test(pre)?'text':'numeric'}" placeholder="예: 4827" value="${esc(pre)}"></div><div class="field"><label for="jN">내 이름 또는 번호</label><input type="text" id="jN" maxlength="12" autocomplete="off" placeholder="예: 3번 김민준" value="${esc(store.get('lvName',''))}"></div>
   <button class="btn grn wide" type="button" id="jGo">${ico('play')}참가하기</button><p class="mut small" id="jErr" role="status"></p></div>`;
-  $('#jGo').onclick=()=>{const S=decodeSet($('#jC').value),n=$('#jN').value.trim().replace(/[|#]/g,'');if(!S){$('#jErr').textContent='세트 코드를 다시 확인해 주세요';return}if(!n){$('#jErr').textContent='이름이나 번호를 써 주세요';return}
+  if(pre)setTimeout(()=>{const x=$('#jN');if(x&&!x.value)x.focus()},100);
+  $('#jGo').onclick=async()=>{let v=$('#jC').value.trim();const n=$('#jN').value.trim().replace(/[|#]/g,'');
+    if(/^\d{4}$/.test(v)){$('#jErr').textContent='세트를 찾는 중…';try{v=await setShortGet(v)}catch(e){$('#jErr').textContent='인터넷 연결을 확인하고 다시 눌러 주세요';return}if(!v){$('#jErr').textContent='그 번호의 세트가 없어요. 번호를 다시 확인해 주세요';return}}
+    const S=decodeSet(v);if(!S){$('#jErr').textContent='세트 번호를 다시 확인해 주세요';return}if(!n){$('#jErr').textContent='이름이나 번호를 써 주세요';return}
     store.set('lvName',n);S.name='선생님 게임 세트';const code=encodeSet(S);seqStart(S,[n],'solo',()=>joinDone(S,code))}}
 function joinDone(S,code){const p=SQ.players[0],line=resultLine(code,p);
   view.innerHTML=`<a class="back" href="#home">${ico('back')}처음 화면</a><div class="panel lvcode"><div class="mut small">${esc(p.nm)} · 최종 점수</div><div class="code">${tot(p)}</div><div class="mut small">${p.sc.map((x,i)=>`${i+1}번 ${x??0}`).join(' · ')}</div></div>
@@ -5568,10 +5581,11 @@ function vGuide(){const cap=[['효과음 (Web Audio)','지원','지원','첫 터
 function route(){cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[];view.onclick=null;const h=(location.hash||'#home').slice(1);
   if(h.startsWith('cat-')&&CATS[h.slice(4)])vCat(h.slice(4));
   else if(h==='pad'||h.startsWith('pad-'))vPad(h.slice(4));
+  else if(h.startsWith('join-'))vJoin(decodeURIComponent(h.slice(5)));
   else ({...(BUILD==='admin'?{home:vAdmin,admin:vAdmin,'a-games':adGames,'a-bank':()=>adBank(0,0),'a-vid':adVid,'a-theory':adTheory,'a-share':adShare,'a-sport':()=>adSport(0),pads:vPads}:{}),subjects:vCenter,padguide:vPadGuide,make:vMake,box:vBox,records:vRecords,guide:vGuide,live:vLive,join:vJoin,effects:vEffects,theory:()=>vLearn('theory'),learn:()=>vLearn('theory'),videos:()=>vLearn('video'),sports:()=>vLearn('sport')}[h]||vHome)();
   const t={home:'',make:'나만의 게임 만들기',box:'보관함',records:'기록',guide:'사용 방법',subjects:'교과 게임센터',live:'실시간 대결',admin:'관리자 모드',join:'세트 참가',pads:'태블릿 패드',padguide:'태블릿 패드 사용 방법',effects:'모션탭 효과'}[h];document.title='MOTION TAP STUDIO'+(t?' · '+t:'');scrollTo(0,0)}
 addEventListener('hashchange',()=>{SQ.on=false;if(P.on){if(P.cfg&&P.cfg.battle&&location.hash==='#live')return;endGame()}route()});
-applyPrefs();if(BUILD==='admin'){document.title='MOTION TAP STUDIO 관리자';const bb=$('.brand b');if(bb)bb.insertAdjacentHTML('beforeend',' <em style="color:var(--amber)">ADMIN</em>')}route();if(BUILD!=='admin'&&!/^#pad/.test(location.hash))showIntro();
+applyPrefs();if(BUILD==='admin'){document.title='MOTION TAP STUDIO 관리자';const bb=$('.brand b');if(bb)bb.insertAdjacentHTML('beforeend',' <em style="color:var(--amber)">ADMIN</em>')}route();if(BUILD!=='admin'&&!/^#(pad|join-)/.test(location.hash))showIntro();
 }
 </script>
 </body>
