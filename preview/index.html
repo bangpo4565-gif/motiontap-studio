@@ -4330,7 +4330,14 @@ async function lvCreate(){const b=$('#lvMake');if(b){b.disabled=true;b.textConte
 const LV_TIMES=[15,20,30,45,60],LV_DIFF=[['easy','쉬움'],['normal','보통'],['hard','어려움']];
 function lvOpts(sel){return liveGroups().map(([t,ids])=>`<optgroup label="${esc(t)}">${ids.map(id=>`<option value="${id}"${id===sel?' selected':''}>${esc(GI[id].title)}</option>`).join('')}</optgroup>`).join('')}
 function lvMatchOn(){return !!(LV.mt&&LV.mt.mi>=0&&!LV.mt.done)}
-function lvListHTML(){const L=LV.list,run=lvMatchOn();
+function lvBuildHTML(){const L=LV.list,T=L[0].time,MS=getSets();const seg=(attr,opts,cur)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" ${attr}="${v}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('')}</div>`;
+  return `<div class="field"><span class="lb">빠르게 고르기</span><div class="seg">${PRESETS.map(([t],i)=>`<button type="button" data-lpre="p${i}">${esc(t)}</button>`).join('')}${MS.map((S,i)=>`<button type="button" data-lpre="s${i}">⭐ ${esc(setTitle(S))}</button>`).join('')}</div></div>
+  <div class="field"><span class="lb">전체 난이도</span>${seg('data-lall',[['easy','모두 쉬움'],['normal','모두 보통'],['hard','모두 어려움'],['up','점점 어렵게']],'')}</div>
+  <div class="field"><span class="lb">게임 개수</span>${seg('data-lcnt',[1,2,3,4,5,6,7,8,9,10].map(k=>[k,k+'개']),L.length)}</div>
+  <div class="field"><span class="lb">게임 시간</span>${seg('data-ltime',LV_TIMES.map(v=>[v,v+'초']),L.every(x=>x.time===T)?T:'')}</div>
+  ${L.map((x,i)=>{const g=lvGame(x.gid)||{};return `<div class="panel lvrow" data-i="${i}" style="padding:12px;display:block"><div class="field" style="margin:0 0 8px"><label for="lvg${i}"><span class="n" style="margin-right:6px">${i+1}</span>${i+1}번 게임</label><select id="lvg${i}" data-f="gid">${lvOpts(x.gid)}</select></div>
+   ${seg('data-ldiff',LV_DIFF,x.diff)}<div class="mut small" style="margin-top:6px">${esc(g.how||'')}</div></div>`}).join('')}`}
+function lvListHTML(){const L=LV.list,run=lvMatchOn();if(!run)return lvBuildHTML();
   return L.map((x,i)=>{const M=LV.mt,st=M&&M.mi>=0?(i<M.mi||(i===M.mi&&LV.phase!=='play'&&M.rec===LV.rd)?'done':i===M.mi?'now':''):'';
     return `<div class="lvrow ${st}" data-i="${i}"><span class="no">${st==='done'?'✓':i+1}</span><select data-f="gid" aria-label="${i+1}번째 게임" ${run?'disabled':''}>${lvOpts(x.gid)}</select>
     <select data-f="time" aria-label="시간" ${run?'disabled':''}>${LV_TIMES.map(v=>`<option value="${v}"${v===x.time?' selected':''}>${v}초</option>`).join('')}</select>
@@ -4349,8 +4356,15 @@ function lvHostView(){const box=$('#lvBox');if(!box)return;if(!LV.list)LV.list=[
   const lst=$('#lvList');
   const drawList=()=>{if(!lst.isConnected)return;lst.innerHTML=lvListHTML();const a=$('#lvAdd');if(a)a.onclick=()=>{const l=LV.list[LV.list.length-1];LV.list.push({gid:l.gid,time:l.time,diff:l.diff});drawList()};
     $$('[data-del]',lst).forEach(b=>b.onclick=()=>{LV.list.splice(+b.dataset.del,1);drawList()});
+    lst.onclick=e=>{const b=e.target.closest('button');if(!b||lvMatchOn())return;const d=b.dataset,L=LV.list,T=L[0].time;
+      if(d.lpre){const S=d.lpre[0]==='s'?getSets()[+d.lpre.slice(1)]:{name:PRESETS[+d.lpre.slice(1)][0],slots:PRESETS[+d.lpre.slice(1)][1].map(g=>({g,d:'normal'})),time:30};
+        const l=S.slots.map(x=>({gid:x.g.startsWith('q:')?slotGame(x.g).id:x.g,time:LV_TIMES.includes(S.time)?S.time:30,diff:x.d})).filter(x=>liveOk(x.gid)).slice(0,10);if(!l.length){toast('대결에서 할 수 있는 게임이 없어요');return}LV.list=l;const n=$('#lvSetN');if(n&&d.lpre[0]==='s')n.value=S.name||'';toast(`'${setTitle(S)}' 게임 ${l.length}개를 넣었어요`)}
+      else if(d.lall){const v=d.lall;L.forEach((x,i)=>x.diff=v==='up'?(L.length<2?'normal':['easy','normal','hard'][Math.min(2,Math.floor(i*3/L.length))]):v)}
+      else if(d.lcnt){const k=+d.lcnt;const P=PRESETS.map(p=>p[1]).flat().filter(g=>liveOk(g));while(L.length<k){const used=new Set(L.map(x=>x.gid));L.push({gid:P.find(g=>!used.has(g))||L[L.length-1].gid,time:T,diff:'normal'})}L.length=k}
+      else if(d.ltime){L.forEach(x=>x.time=+d.ltime)}
+      else if(d.ldiff){L[+b.closest('.lvrow').dataset.i].diff=d.ldiff}else return;drawList()};
     const n=LV.list.length,sum=LV.list.reduce((a,x)=>a+x.time,0);$('#lvPlan').textContent=`게임 ${n}개 · 약 ${Math.ceil((sum+n*14)/60)}분`;
-    $('#lvHow').textContent=n===1?(lvGame(LV.list[0].gid).how||''):''};
+    $('#lvHow').textContent=n===1&&lvMatchOn()?(lvGame(LV.list[0].gid).how||''):''};
   const drawSets=()=>{const sb=$('#lvSetBox');if(!sb)return;if(lvMatchOn()){sb.innerHTML='';return}const L=getSets();
     sb.innerHTML=`<div class="field" style="margin:0 0 8px"><label for="lvSetL" class="lb">저장한 세트 불러오기</label><div class="btns" style="margin:0"><select id="lvSetL" style="flex:1;min-width:180px"><option value="">세트를 고르세요 (${L.length}개)</option>${L.map((S,i)=>`<option value="s${i}">${esc(setTitle(S))} · ${S.slots.length}개</option>`).join('')}<optgroup label="추천 세트">${PRESETS.map((P,i)=>`<option value="p${i}">${esc(P[0])}</option>`).join('')}</optgroup></select><button class="btn sm" type="button" id="lvSetDel">고른 세트 삭제</button></div></div>
      <div class="field" style="margin:0"><label for="lvSetN" class="lb">지금 목록을 세트로 저장</label><div class="btns" style="margin:0"><input id="lvSetN" maxlength="30" placeholder="예: 3반 순발력 대회" style="flex:1;min-width:180px"><button class="btn sm pri" type="button" id="lvSetSave">${ico('star')}세트로 저장</button></div></div>
