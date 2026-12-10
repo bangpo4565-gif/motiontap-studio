@@ -2834,6 +2834,7 @@ function newStats(){return{touch:0,hit:0,fail:0,miss:0,rts:[],streak:0,maxStreak
 function runGame(g,over){
   endGame(true);
   const cfg=Object.assign({},DEF,g.cfg||{},over||{});
+  if((g.mod||'tap')==='quiz'&&!(g.cfg&&g.cfg.wrong)&&!(over&&over.wrong))cfg.wrong='minus';
   if(cfg.play==='relay'){cfg.sets=Math.max(2,cfg.players|0||2)}
   P.tok=(P.tok||0)+1;Object.assign(P,{on:true,over,g,cfg,stats:newStats(),paused:false,pausedTotal:0,pauseAt:0,timers:[],set:1,mod:null,started:false,setStart:0,t0:0,scoreText:null,result:null,ended:false,setStats:[]});
   $('#play').classList.add('on');document.body.style.overflow='hidden';
