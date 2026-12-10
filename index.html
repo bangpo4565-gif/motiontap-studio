@@ -4438,7 +4438,10 @@ const GAB={'m-random':['react','agile','coord'],'m-seq':['focus','space'],'m-shu
 
 /* ================= 게임 세트 ================= */
 const SET_G=['m-random','m-shuffle','m-pick','m-home','r-mole','r-light','r-move','r-vanish','r-limit','b-rule','b-stroop','b-arrow','b-odd','b-light','b-color','h-swipe','h-follow','s-rhythm'];
-const POOL=SET_G.concat(BANK.flatMap((b,si)=>LVO.map(l=>`q:${si}:${l}`)));
+/* 세트용 게임: 기존 순서는 그대로(코드 호환), 뒤에 나머지 혼자 하는 게임 + 교과 게임을 붙여요 */
+const SET_X=GAMES.filter(g=>g.cat!=='versus'&&!['m-rev','m-comp','s-piano','s-xylo'].includes(g.id)&&!SET_G.includes(g.id)).map(g=>g.id);
+const SET_SJ=SG.filter(g=>/^sj-/.test(g.id)&&!g.norec&&!(g.cfg&&g.cfg.free)&&GI[g.id]===g).map(g=>g.id);
+const POOL=SET_G.concat(BANK.flatMap((b,si)=>LVO.map(l=>`q:${si}:${l}`)),SET_X,SET_SJ);
 const DIFFS=['easy','normal','hard'],DIFF_T={easy:'쉬움',normal:'보통',hard:'어려움'};
 function slotGame(id){if(id.startsWith('q:')){const [,si,l]=id.split(':').map(Number);const B=BANK[si];return{id:`bank-${si}-${l}`,title:`${B.s} 퀴즈 (${LV3[l]})`,mod:'quiz',how:`${B.s} ${LV3[l]} 수준 문제 ${B.q[l].length}개 중 10문제가 무작위로 나와요.`,cfg:{items:B.q[l],count:Math.min(10,B.q[l].length),time:0}}}return GI[id]}
 const slotAb=id=>id.startsWith('q:')?['know','focus']:(GAB[id]||[]);
@@ -4457,9 +4460,9 @@ function saveSets(l){store.set('sets',l)}
 /* 순차 실행 */
 const SQ={on:false};
 function seqRun(){const S=SQ.set,slot=S.slots[SQ.gi],g=slotGame(slot.g);const over={diff:slot.d,seq:true,sets:1};if(timed(slot.g))over.time=S.time;runGame(g,over)}
-window.seqDone=function(R,e,reason){if(!SQ.on)return;const v=R&&R.better!=='low'&&typeof R.val==='number'?R.val:0;SQ.cur.sc[SQ.gi]=v;
+window.seqDone=function(R,e,reason){if(!SQ.on)return;const v=R&&typeof R.val==='number'?(R.better==='low'?Math.max(0,Math.round(R.unit==='초'?100-R.val*2:(1000-R.val)/10)):R.val):0;SQ.cur.sc[SQ.gi]=v;
   const last=SQ.gi>=SQ.set.slots.length-1,nextP=SQ.mode==='local'&&last&&SQ.pi<SQ.players.length-1;
-  const lab=!last?`다음 게임 (${SQ.gi+2}/5) · ${slotGame(SQ.set.slots[SQ.gi+1].g).title}`:nextP?`다음 사람: ${SQ.players[SQ.pi+1].nm}`:'최종 순위 보기';
+  const lab=!last?`다음 게임 (${SQ.gi+2}/${SQ.set.slots.length}) · ${slotGame(SQ.set.slots[SQ.gi+1].g).title}`:nextP?`다음 사람: ${SQ.players[SQ.pi+1].nm}`:'최종 순위 보기';
   setTimeout(()=>{$$('#play [data-r]').forEach(b=>{if(b.dataset.r!=='seqnext')b.style.display='none'});const box=$('#play .res .btns');if(box&&!$('[data-r=seqnext]',box))box.insertAdjacentHTML('afterbegin',`<button class="btn pri" data-r="seqnext">${ico('play')}${esc(lab)}</button>`);
     const h=$('#play .res .hero2');if(h)h.insertAdjacentHTML('afterbegin',`<div style="color:#ffc83d;font-weight:800">${esc(SQ.cur.nm)} · ${SQ.gi+1}/5 게임 · 지금까지 ${SQ.cur.sc.reduce((a,b)=>a+(b||0),0)}점</div>`)},0)};
 $('#play').addEventListener('click',e=>{const b=e.target.closest('[data-r=seqnext]');if(!b||!SQ.on)return;e.stopPropagation();
@@ -4494,8 +4497,9 @@ function adHomeOld(){const L=getSets();view.innerHTML=`<h2>관리자 모드 (선
   $('#adNew').onclick=()=>adEdit({name:'',slots:PRESETS[0][1].map(g=>({g,d:'normal'})),time:30},-1);
   $$('[data-set]',view).forEach(b=>b.onclick=()=>adSet(getSets()[+b.dataset.set],+b.dataset.set));
   $('#adLoad').onclick=()=>{const S=decodeSet($('#adCode').value);if(!S){toast('세트 코드가 올바르지 않아요');return}S.name='불러온 세트';adSet(S,-1)}}
-function gameOpts(sel){const grp=[['반응·순발력',SET_G.filter(x=>x[0]==='r'||x==='m-random'||x==='m-shuffle'||x==='m-home')],['두뇌·인지',SET_G.filter(x=>x[0]==='b'||x==='m-pick')],['신체·음악',SET_G.filter(x=>x[0]==='h'||x[0]==='s')]];
-  return grp.map(([t,l])=>`<optgroup label="${t}">${l.map(id=>`<option value="${id}"${id===sel?' selected':''}>${esc(GI[id].title)}</option>`).join('')}</optgroup>`).join('')+
+function gameOpts(sel){const ALL=SET_G.concat(SET_X);const grp=Object.entries(CATS).filter(([k])=>k!=='versus').map(([k,c])=>[c.t,ALL.filter(id=>GI[id].cat===k)]);
+  const sj={};SET_SJ.forEach(id=>{const s=GI[id].subjOf;(sj[s]=sj[s]||[]).push(id)});Object.entries(sj).forEach(([s,l])=>grp.push(['교과 게임 · '+s,l]));
+  return grp.filter(g=>g[1].length).map(([t,l])=>`<optgroup label="${t}">${l.map(id=>`<option value="${id}"${id===sel?' selected':''}>${esc(GI[id].title)}</option>`).join('')}</optgroup>`).join('')+
   BANK.map((B,si)=>`<optgroup label="교과 퀴즈 · ${esc(B.s)}">${LVO.map(l=>{const id=`q:${si}:${l}`;return `<option value="${id}"${id===sel?' selected':''}>${esc(B.s)} 퀴즈 (${LV3[l]})</option>`}).join('')}</optgroup>`).join('')}
 function abSummary(S){const c={};S.slots.forEach(x=>slotAb(x.g).forEach(a=>c[a]=(c[a]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<i class="tag" style="color:${ABIL[k][1]}">${ABIL[k][0]} ${'●'.repeat(n)}</i>`).join(' ')}
 function adEdit(S,idx){S=JSON.parse(JSON.stringify(S));
