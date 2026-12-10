@@ -5413,45 +5413,73 @@ function trList(){const F=PH.f,fav=trFav();let all=trAll();
     else if(b.dataset.del){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제';return}const id=b.dataset.del,sh=find(id).shared;store.set('mts-trains',trMine().filter(t=>t.id!==id));if(sh){b.textContent='지우는 중…';trDel(id).then(ok=>{if(!ok)$('#trMsg').textContent='모두의 목록에서 지우지 못했어요. 인터넷을 확인해 주세요.';re()})}else re()}}}
 
 /* ---------- 훈련 만들기 (훈련 등록) ---------- */
-function trForm(){const t=PH.ed||(PH.ed=trDef());const sec=(h,body,help)=>`<div class="field"><span class="lb">${h}${help?` <span class="mut small" style="font-weight:400">· ${help}</span>`:''}</span>${body}</div>`;
+function trForm(){const t=PH.ed||(PH.ed=trDef());const OP=PH.edOpen||(PH.edOpen=new Set([1,2]));
+  const fld=(h,body,help)=>`<div class="field"><span class="lb">${h}${help?` <span class="mut small" style="font-weight:400">· ${help}</span>`:''}</span>${body}</div>`;
+  const step=(n,h,body)=>`<details data-st="${n}" ${OP.has(n)?'open':''}><summary><span class="n">${n}</span>${h}</summary><div class="in">${body}</div></details>`;
   const tog=(f,arr,cur)=>`<div class="seg" data-arr="${f}" style="flex-wrap:wrap">${arr.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cur.includes(v)}">${cur.includes(v)?'☑':'☐'} ${v}</button>`).join('')}</div>`;
   const sg=(f,opts)=>phSeg('f_'+f,opts,t[f],`data-f="${f}"`);
-  const num=(f,min,max,step=1,w=90)=>`<input type="number" data-n="${f}" value="${esc(String(t[f]))}" min="${min}" max="${max}" step="${step}" style="width:${w}px">`;
+  const num=(f,min,max,st=1,w=90)=>`<input type="number" data-n="${f}" value="${esc(String(t[f]))}" min="${min}" max="${max}" step="${st}" style="width:${w}px">`;
   const conn=phPadList().length;const P=trNeedP(t),per=t.mode==='reversi'?t.taps:Math.floor(t.taps/Math.max(1,P));
-  $('#phBody').innerHTML=`<div class="panel"><h3 style="margin-top:0">훈련 등록</h3>
-   ${sec('훈련 제목',`<input data-s="title" value="${esc(t.title)}" placeholder="제목을 입력하세요" maxlength="40">`)}
-   ${sec('훈련 방법',`<textarea data-s="desc" rows="3" placeholder="설명을 입력하세요 (모둠이 친구들에게 설명할 운동 방법)">${esc(t.desc)}</textarea>`)}
-   ${sec('운동 요소',tog('el',TR_EL,t.el))}
-   ${sec('센서 모드',sg('sensor',[['touch','터치'],['laser','레이저']]),t.sensor==='laser'?'태블릿에는 레이저 센서가 없어서, 앞 카메라로 화면 위 손·발 움직임을 감지해요 (카메라 허용 필요)':'화면 아무 곳이나 터치하면 인식돼요')}
-   ${sec('센서 민감도',`<div style="display:flex;align-items:center;gap:10px"><span>Min</span><input type="range" data-n="sens" min="1" max="10" value="${t.sens}" style="flex:1"><span>Max</span><b style="font-size:26px;min-width:30px;text-align:center" id="fSens">${t.sens}</b></div>`,t.sensor==='laser'?'높을수록 작은 움직임에도 반응':'낮을수록 조금 더 오래 눌러야 인식 (실수 터치 방지)')}
-   ${sec('센서터치 신체부위',`<select data-s="body">${TR_BODY.map(([v,n])=>`<option value="${v}"${t.body===v?' selected':''}>${n}</option>`).join('')}</select>`,'패드 화면에 "발로 터치"처럼 표시돼요')}
-   ${sec('운동 시간',sg('endBy',[['time','시간'],['count','터치 수'],['both','시간/터치 수']])+`<div class="btns" style="margin-top:6px;align-items:center">${t.endBy!=='count'?`${num('min',0,100)} 분 ${num('sec',0,59)} 초`:''}${t.endBy!=='time'?` 터치 ${num('count',1,999)} 회`:''}</div>`,t.endBy==='both'?'시간이 끝나거나 터치 수를 채우면 끝':'')}
-   ${sec('쉬는 시간 · 세트 수',`<div class="btns" style="margin:0;align-items:center">쉬는 시간 <select data-sn="rest">${[0,5,10,15,20,30,45,60,90,120].map(v=>`<option value="${v}"${+t.rest===v?' selected':''}>${v}초</option>`).join('')}</select> 세트 수 <select data-sn="sets">${[1,2,3,4,5,6,8,10].map(v=>`<option value="${v}"${+t.sets===v?' selected':''}>${v}회</option>`).join('')}</select></div>`)}
-   ${sec('빛 유지시간',sg('hold',[[0,'무제한'],[1,'시간']])+(+t.hold?`<div class="btns" style="margin-top:6px;align-items:center">${num('holdS',0.3,10,0.1)} 초 안에 못 누르면 실수로 넘어가요</div>`:''))}
-   ${sec('지연 시간',sg('delay',[['none','없음'],['fix','지연시간 FIX'],['rand','지연시간 랜덤']])+(t.delay==='fix'?`<div class="btns" style="margin-top:6px;align-items:center">터치 후 ${num('dfix',0.1,10,0.1)} 초 뒤에 다음 불</div>`:t.delay==='rand'?`<div class="btns" style="margin-top:6px;align-items:center">${num('dmin',0,10,0.1)} ~ ${num('dmax',0.1,10,0.1)} 초 사이 랜덤</div>`:''),'터치한 뒤 다음 불이 켜질 때까지')}
-   ${sec('동작방식',sg('mode',Object.entries(PM).map(([k,v])=>[k,v[0]])),PM[t.mode][1])}
-   ${t.mode==='custom'?'<div id="phCusF"></div>':`<div class="btns" style="align-items:center;margin:4px 0 12px">탭 개수 ${num('taps',1,PAD_MAX)} 개 · 플레이어 수 <select data-sn="players">${[1,2,3,4,5,6].map(v=>`<option value="${v}"${+t.players===v?' selected':''}>${v}명</option>`).join('')}</select> · 플레이어당 탭 수 <b>${per}개</b></div>
-     <p class="mut small" style="margin-top:-6px">${['reversi','comp'].includes(t.mode)&&t.players<2?'이 방식은 플레이어 2명 이상으로 진행돼요. ':''}${t.players>1&&t.mode!=='reversi'?`플레이어마다 패드 ${per}개를 맡고 자기 색(${PLC.slice(0,P).map(c=>PADCN[c]).join('·')})으로 켜져요. 패드 번호 순서대로 나눠요. `:''}지금 연결된 패드 ${conn}대</p>`}
-   ${['shuffle','pick'].includes(t.mode)?sec(t.mode==='pick'?'한꺼번에 켜지는 패드 수 (정답 1개 + 다른 색)':'한꺼번에 켜지는 패드 수',sg('k',[[2,'2개'],[3,'3개'],[4,'4개'],[5,'5개'],[6,'6개']])):''}
-   ${t.mode==='pick'?sec('터치할 색',sg('pick',['green','red','blue','yellow','purple','cyan'].map(c=>[c,dotC(c)+PADCN[c]]))):''}
-   ${sec('설치 형태',`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><select data-s="layout">${TR_LAY.map(v=>`<option${t.layout===v?' selected':''}>${v}</option>`).join('')}</select>${phLayoutSvg(t,150)}</div>`)}
-   ${sec('탭 불빛 색상 설정',`<div class="seg" data-f="color" id="f_color" style="flex-wrap:wrap"><button type="button" data-v="" aria-pressed="${!t.color}">미설정</button>${PCOL.map(c=>`<button type="button" data-v="${c}" aria-pressed="${t.color===c}">${dotC(c)}${PADCN[c]}</button>`).join('')}</div>`,'미설정이면 방식에 맞는 기본 색 (플레이어가 여럿이면 플레이어 색)')}
-   ${sec('동영상',`<input data-s="video" value="${esc(t.video)}" placeholder="운동설명 동영상 URL 주소를 입력하세요 (유튜브 등)">`)}
-   ${sec('카테고리',phSeg('f_cat',TR_CAT.map(c=>[c,c]),t.cat,'data-f="cat"'))}
-   ${sec('추천성별',phSeg('f_gender',[['전체','전체'],['남성','남성'],['여성','여성']],t.gender,'data-f="gender"'))}
-   ${sec('추천연령',tog('age',TR_AGE,t.age))}
-   <div class="btns"><button class="btn pri" type="button" id="trSave">저장</button><button class="btn" type="button" id="trSaveRun">${ico('play')}저장하고 바로 하기</button><button class="btn" type="button" id="trCancel">취소</button></div><p class="mut small" id="trFMsg"></p></div>`;
+  $('#phBody').innerHTML=`<h3 style="margin:4px 0 2px">훈련 만들기</h3><p class="mut" style="margin-top:0">코딩 없이 차례대로 고르면 훈련이 만들어져요. 바꿀 때마다 아래 미리보기에 바로 반영돼요.</p>
+  <div class="panel" style="border-color:var(--blue)"><h3 style="margin-top:0">${ico('star','style="width:22px;height:22px;vertical-align:-5px"')} 아이디어로 시작하기</h3><p class="mut small" style="margin-top:0">하나를 고르면 아래 1~9단계가 채워져요. 그다음 패드 수·시간·색만 바꾸면 우리 모둠 훈련이 돼요.</p>
+   <div class="ideas">${TR_BASE.map((x,i)=>`<button type="button" class="idea" data-tidea="${i}"><b>${esc(x.title.replace(/^스테이션\d\s*/,''))}</b><span>${esc(x.cat||'게임')} · ${esc(PM[x.mode||'random'][0])}${x.players>1?` · ${x.players}명`:''}</span></button>`).join('')}<button type="button" class="idea" data-tidea="new"><b>빈 훈련에서 시작</b><span>처음부터 직접 고르기</span></button></div></div>
+  ${step(1,'훈련 이름과 방법',fld('훈련 제목',`<input data-s="title" value="${esc(t.title)}" placeholder="제목을 입력하세요" maxlength="40">`)+fld('훈련 방법',`<textarea data-s="desc" rows="3" placeholder="설명을 입력하세요 (모둠이 친구들에게 설명할 운동 방법)">${esc(t.desc)}</textarea>`))}
+  ${step(2,'동작 방식',sg('mode',Object.entries(PM).map(([k,v])=>[k,v[0]]))+`<p class="mut small">${esc(PM[t.mode][1])}</p>`+(t.mode==='custom'?'<div id="phCusF"></div>':''))}
+  ${step(3,'패드 수와 사람 수',t.mode==='custom'?'<p class="mut small">직접 짜기는 2단계에서 적은 패드 번호를 그대로 써요.</p>':`<div class="btns" style="align-items:center;margin:4px 0 8px">탭 개수 ${num('taps',1,PAD_MAX)} 개 · 플레이어 수 <select data-sn="players">${[1,2,3,4,5,6].map(v=>`<option value="${v}"${+t.players===v?' selected':''}>${v}명</option>`).join('')}</select> · 플레이어당 <b>${per}개</b></div>
+     <p class="mut small" style="margin-top:0">${['reversi','comp'].includes(t.mode)&&t.players<2?'이 방식은 플레이어 2명 이상으로 진행돼요. ':''}${t.players>1&&t.mode!=='reversi'?`플레이어마다 패드 ${per}개를 맡고 자기 색(${PLC.slice(0,P).map(c=>PADCN[c]).join('·')})으로 켜져요. 패드 번호 순서대로 나눠요. `:''}지금 연결된 패드 ${conn}대</p>
+     ${['shuffle','pick'].includes(t.mode)?fld(t.mode==='pick'?'한꺼번에 켜지는 패드 수 (정답 1개 + 다른 색)':'한꺼번에 켜지는 패드 수',sg('k',[[2,'2개'],[3,'3개'],[4,'4개'],[5,'5개'],[6,'6개']])):''}
+     ${t.mode==='pick'?fld('터치할 색',sg('pick',['green','red','blue','yellow','purple','cyan'].map(c=>[c,dotC(c)+PADCN[c]]))):''}`)}
+  ${step(4,'운동 시간',fld('끝내는 방법',sg('endBy',[['time','시간'],['count','터치 수'],['both','시간/터치 수']])+`<div class="btns" style="margin-top:6px;align-items:center">${t.endBy!=='count'?`${num('min',0,100)} 분 ${num('sec',0,59)} 초`:''}${t.endBy!=='time'?` 터치 ${num('count',1,999)} 회`:''}</div>`,t.endBy==='both'?'시간이 끝나거나 터치 수를 채우면 끝':''))}
+  ${step(5,'불빛 (색·유지·지연)',fld('탭 불빛 색상',`<div class="seg" data-f="color" id="f_color" style="flex-wrap:wrap"><button type="button" data-v="" aria-pressed="${!t.color}">미설정</button>${PCOL.map(c=>`<button type="button" data-v="${c}" aria-pressed="${t.color===c}">${dotC(c)}${PADCN[c]}</button>`).join('')}</div>`,'미설정이면 방식에 맞는 기본 색 (플레이어가 여럿이면 플레이어 색)')
+     +fld('빛 유지시간',sg('hold',[[0,'무제한'],[1,'시간']])+(+t.hold?`<div class="btns" style="margin-top:6px;align-items:center">${num('holdS',0.3,10,0.1)} 초 안에 못 누르면 실수로 넘어가요</div>`:''))
+     +fld('지연 시간',sg('delay',[['none','없음'],['fix','지연시간 FIX'],['rand','지연시간 랜덤']])+(t.delay==='fix'?`<div class="btns" style="margin-top:6px;align-items:center">터치 후 ${num('dfix',0.1,10,0.1)} 초 뒤에 다음 불</div>`:t.delay==='rand'?`<div class="btns" style="margin-top:6px;align-items:center">${num('dmin',0,10,0.1)} ~ ${num('dmax',0.1,10,0.1)} 초 사이 랜덤</div>`:''),'터치한 뒤 다음 불이 켜질 때까지'))}
+  ${step(6,'센서와 신체 부위',fld('센서 모드',sg('sensor',[['touch','터치'],['laser','레이저']]),t.sensor==='laser'?'태블릿에는 레이저 센서가 없어서, 앞 카메라로 화면 위 손·발 움직임을 감지해요 (카메라 허용 필요)':'화면 아무 곳이나 터치하면 인식돼요')
+     +fld('센서 민감도',`<div style="display:flex;align-items:center;gap:10px"><span>Min</span><input type="range" data-n="sens" min="1" max="10" value="${t.sens}" style="flex:1"><span>Max</span><b style="font-size:26px;min-width:30px;text-align:center" id="fSens">${t.sens}</b></div>`,t.sensor==='laser'?'높을수록 작은 움직임에도 반응':'낮을수록 조금 더 오래 눌러야 인식 (실수 터치 방지)')
+     +fld('센서터치 신체부위',`<select data-s="body">${TR_BODY.map(([v,n])=>`<option value="${v}"${t.body===v?' selected':''}>${n}</option>`).join('')}</select>`,'패드 화면에 "발로 터치"처럼 표시돼요'))}
+  ${step(7,'세트와 쉬는 시간',`<div class="btns" style="margin:0;align-items:center">세트 수 <select data-sn="sets">${[1,2,3,4,5,6,8,10].map(v=>`<option value="${v}"${+t.sets===v?' selected':''}>${v}회</option>`).join('')}</select> 쉬는 시간 <select data-sn="rest">${[0,5,10,15,20,30,45,60,90,120].map(v=>`<option value="${v}"${+t.rest===v?' selected':''}>${v}초</option>`).join('')}</select></div>`)}
+  ${step(8,'설치 형태',`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><select data-s="layout">${TR_LAY.map(v=>`<option${t.layout===v?' selected':''}>${v}</option>`).join('')}</select>${phLayoutSvg(t,150)}</div>`)}
+  ${step(9,'운동 요소 · 분류 · 동영상',fld('운동 요소',tog('el',TR_EL,t.el))+fld('카테고리',phSeg('f_cat',TR_CAT.map(c=>[c,c]),t.cat,'data-f="cat"'))+fld('추천성별',phSeg('f_gender',[['전체','전체'],['남성','남성'],['여성','여성']],t.gender,'data-f="gender"'))+fld('추천연령',tog('age',TR_AGE,t.age))+fld('동영상',`<input data-s="video" value="${esc(t.video)}" placeholder="운동설명 동영상 URL 주소를 입력하세요 (유튜브 등)">`))}
+  <div class="panel" id="trPrevP" style="border-color:var(--green,#2dff7a)"><h3 style="margin-top:0">▶ 미리보기 <span class="mut small" style="font-weight:400">· 불이 켜진 패드를 눌러 보세요</span></h3>
+   <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div id="trPrev" style="cursor:pointer"></div><div style="flex:1;min-width:200px"><p id="trPrevSum" style="margin:0 0 8px;font-weight:700"></p><p class="mut small" id="trPrevNow" style="margin:0 0 8px"></p><p style="margin:0">터치 <b id="trPrevHit" style="font-size:24px">0</b></p></div></div></div>
+  <div class="btns"><button class="btn pri" type="button" id="trSave">저장</button><button class="btn" type="button" id="trSaveRun">${ico('play')}저장하고 바로 하기</button><button class="btn" type="button" id="trCancel">취소</button></div><p class="mut small" id="trFMsg"></p>`;
   if(t.mode==='custom')phCus();
   const B=$('#phBody');
-  B.onclick=e=>{const b=e.target.closest('button');if(!b)return;const sgx=b.closest('[data-f]'),ar=b.closest('[data-arr]');
+  $$('#phBody details[data-st]').forEach(d=>d.addEventListener('toggle',()=>{const n=+d.dataset.st;if(d.open)OP.add(n);else OP.delete(n)}));
+  B.onclick=e=>{const pv=e.target.closest('#trPrev [data-pad]');if(pv){trPrevHit(+pv.dataset.pad);return}
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.tidea){const k=b.dataset.tidea;PH.ed=k==='new'?trDef():Object.assign(trFull(TR_BASE[+k]),{id:'',base:false,shared:false});PH.edOpen=new Set([1,2,3,4]);trForm();setTimeout(()=>{const x=$('#phBody details[data-st="1"]');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})},30);return}
+    const sgx=b.closest('[data-f]'),ar=b.closest('[data-arr]');
     if(sgx&&sgx.dataset.f){const f=sgx.dataset.f,v=b.dataset.v;t[f]=['hold','k'].includes(f)?+v:v;if(f==='mode'&&['reversi','comp'].includes(v)&&t.players<2)t.players=2;trForm();return}
     if(ar){const a=t[ar.dataset.arr],v=b.dataset.v,i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);trForm();return}};
-  B.oninput=e=>{const x=e.target;if(x.dataset.s)t[x.dataset.s]=x.value;if(x.dataset.n){t[x.dataset.n]=+x.value;if(x.dataset.n==='sens')$('#fSens').textContent=x.value}};
+  B.oninput=e=>{const x=e.target;if(x.dataset.s){t[x.dataset.s]=x.value;if(x.dataset.s==='title')trPrevSum()}if(x.dataset.n){t[x.dataset.n]=+x.value;if(x.dataset.n==='sens')$('#fSens').textContent=x.value;trPrevSum()}};
   B.onchange=e=>{const x=e.target;if(x.dataset.sn){t[x.dataset.sn]=+x.value;trForm()}else if(x.dataset.s==='layout'){t.layout=x.value;trForm()}else if(x.dataset.n==='taps'){t.taps=Math.max(1,Math.min(PAD_MAX,+x.value||1));trForm()}};
   const save=()=>{const err=trCheck(t);if(err){$('#trFMsg').textContent=err;return null}if(!t.id)t.id='m'+Date.now().toString(36);const a=trMine().filter(x=>x.id!==t.id);const o=JSON.parse(JSON.stringify(t));delete o.base;delete o.shared;a.push(o);store.set('mts-trains',a);trPut(o).then(ok=>{TRS.msg=ok?'저장했어요. 이 사이트를 여는 모든 선생님 목록에 나와요.':'이 기기에는 저장했지만 모두의 목록에는 못 올렸어요 (인터넷 확인).';trSync(true)});return trFull(o)};
-  $('#trSave').onclick=()=>{const s=save();if(s){PH.tab='list';PH.f.my=1;PH.f.cat='전체';phMain()}};
-  $('#trSaveRun').onclick=()=>{const s=save();if(s){PH.tr=s;PH.tab='run';PH.sets=[];phMain()}};
-  $('#trCancel').onclick=()=>{PH.tab='list';phMain()}}
+  $('#trSave').onclick=()=>{const s=save();if(s){clearInterval(PH.pvT);PH.tab='list';PH.f.my=1;PH.f.cat='전체';phMain()}};
+  $('#trSaveRun').onclick=()=>{const s=save();if(s){clearInterval(PH.pvT);PH.tr=s;PH.tab='run';PH.sets=[];phMain()}};
+  $('#trCancel').onclick=()=>{clearInterval(PH.pvT);PH.tab='list';phMain()};
+  trPrevStart()}
+/* 훈련 만들기 미리보기: 고른 방식대로 패드 불빛이 바뀌어요 (누르면 다음 불) */
+function trPrevN(t){return Math.max(1,Math.min(PAD_MAX,t.mode==='custom'?Math.max(1,...t.prog.flatMap(r=>phPads(r.p))):t.taps))}
+function trPrevSum(){const e=$('#trPrevSum');if(!e)return;const t=PH.ed;const P=trNeedP(t);e.textContent=`${t.title||'제목 없음'} · ${PM[t.mode][0]} · ${trEndTxt(t)} · 패드 ${trPrevN(t)}개${P>1?` · ${P}명`:''}${+t.sets>1?` · ${t.sets}세트`:''}`}
+function trPrevStart(){const t=PH.ed;PH.pv={i:-1,hit:0,lit:{},rv:null};clearInterval(PH.pvT);trPrevSum();trPrevNext();
+  const ms=t.mode==='reversi'?700:+t.hold?Math.max(500,t.holdS*1000):t.delay==='fix'?Math.max(700,t.dfix*1000+600):1400;
+  PH.pvT=setInterval(()=>{if(!$('#trPrev')){clearInterval(PH.pvT);return}trPrevNext()},ms)}
+function trPrevNext(){const t=PH.ed,V=PH.pv,n=trPrevN(t),m=t.mode,P=trNeedP(t),per=Math.max(1,Math.floor(n/Math.max(1,P)));const R=k=>1+Math.floor(Math.random()*k);const L={};let now='';
+  const base=t.color||'cyan';
+  if(m==='random'){if(P>1){for(let g=0;g<P;g++)L[g*per+R(per)]=PLC[g]}else{let x;do x=R(n);while(n>1&&V.lit[x]);L[x]=base}now='무작위로 한 개씩 켜져요'}
+  else if(m==='sequence'){V.i=(V.i+1)%n;L[V.i+1]=base;now=`${V.i+1}번 패드 차례예요 (1번부터 순서대로)`}
+  else if(m==='shuffle'){const k=Math.min(n,+t.k||3);while(Object.keys(L).length<k)L[R(n)]=base;now=`${k}개가 한꺼번에 켜져요. 다 끄면 새로 켜져요`}
+  else if(m==='pick'){const k=Math.min(n,+t.k||3),others=['red','blue','yellow','purple','cyan','green'].filter(c=>c!==t.pick);const ids=[];while(ids.length<k){const x=R(n);if(!ids.includes(x))ids.push(x)}ids.forEach((x,j)=>L[x]=j?others[j%others.length]:t.pick);now=`${PADCN[t.pick]} 패드만 눌러요`}
+  else if(m==='home'){V.i++;if(V.i%2===0)L[1]=base;else L[1+R(Math.max(1,n-1))]='yellow';now=V.i%2===0?'홈(1번)으로 돌아와요':'바깥 패드를 터치해요'}
+  else if(m==='reversi'){if(!V.rv){V.rv={};for(let i=1;i<=n;i++)V.rv[i]=i%2?'red':'cyan'}const x=R(n);V.rv[x]=V.rv[x]==='red'?'cyan':'red';Object.assign(L,V.rv);const r=Object.values(V.rv).filter(c=>c==='red').length;now=`빨강팀 ${r} : 하늘팀 ${n-r} — 자기 팀 색으로 뒤집어요`}
+  else if(m==='comp'){for(let g=0;g<P;g++)L[g*per+R(per)]=PLC[g];now=`${PLC.slice(0,P).map(c=>PADCN[c]).join('·')} 팀이 자기 색을 먼저 꺼요`}
+  else if(m==='custom'){const pr=t.prog.filter(r=>phPads(r.p).length);if(pr.length){V.i=(V.i+1)%pr.length;phPads(pr[V.i].p).forEach(x=>L[x]=pr[V.i].c);now=`${V.i+1}번째 줄: ${phPads(pr[V.i].p).join(', ')}번 패드`}else now='2단계에 패드 번호를 적어 주세요'}
+  V.lit=L;const box=$('#trPrev');if(box)box.innerHTML=phLayoutSvg(t,Math.min(280,Math.max(200,innerWidth-80)),L);const e=$('#trPrevNow');if(e)e.textContent=now}
+function trPrevHit(p){const V=PH.pv;if(!V||!V.lit[p])return;const t=PH.ed;if(t.mode==='pick'&&V.lit[p]!==t.pick){try{SFX.bad()}catch(e){}return}
+  V.hit++;const h=$('#trPrevHit');if(h)h.textContent=V.hit;try{SFX.ok()}catch(e){}
+  if(t.mode==='reversi'){V.rv[p]=V.rv[p]==='red'?'cyan':'red';V.lit=Object.assign({},V.rv);$('#trPrev').innerHTML=phLayoutSvg(t,Math.min(280,Math.max(200,innerWidth-80)),V.lit);return}
+  if(t.mode==='shuffle'){delete V.lit[p];if(Object.keys(V.lit).length){$('#trPrev').innerHTML=phLayoutSvg(t,Math.min(280,Math.max(200,innerWidth-80)),V.lit);return}}
+  trPrevStart();PH.pv.hit=V.hit;const h2=$('#trPrevHit');if(h2)h2.textContent=V.hit}
 function trCheck(t){if(!t.title.trim())return '훈련 제목을 입력해 주세요.';
   if(t.endBy!=='count'&&trDur(t)<5)return '운동 시간은 5초 이상으로 해 주세요.';
   if(t.endBy!=='time'&&!(t.count>=1))return '터치 수를 1회 이상으로 해 주세요.';
@@ -5497,7 +5525,7 @@ function phLayoutSvg(t,w,hl){const n=Math.max(1,Math.min(PAD_MAX,t.mode==='custo
     else{x=10+((i*37)%80);y=12+((i*53)%76)}pos.push([x,y])}
   const rr=Math.max(3.2,Math.min(8,40/Math.sqrt(n)));
   const lab=L==='동서남북(십자)'?'<text x="50" y="6" font-size="5" text-anchor="middle" fill="#9fb3e8">북</text><text x="50" y="99" font-size="5" text-anchor="middle" fill="#9fb3e8">남</text><text x="97" y="52" font-size="5" text-anchor="middle" fill="#9fb3e8">동</text><text x="3" y="52" font-size="5" text-anchor="middle" fill="#9fb3e8">서</text>':'';
-  return `<svg viewBox="0 0 100 100" width="${w}" height="${w}" style="background:#0a1024;border-radius:12px;border:1px solid #ffffff22" aria-label="설치 형태 ${esc(L)}">${lab}${pos.map(([x,y],i)=>{const g=Math.min(P-1,Math.floor(i/per));const c=P>1?PADC[PLC[g]]:PADC[t.color||'cyan'];return `<circle cx="${x}" cy="${y}" r="${rr}" fill="${hl&&hl[i+1]?PADC[hl[i+1]]:'#111'}" stroke="${c}" stroke-width="1.6"/><text x="${x}" y="${y+rr*.38}" font-size="${rr}" text-anchor="middle" fill="${hl&&hl[i+1]?'#000':'#fff'}" font-weight="700">${i+1}</text>`}).join('')}</svg>`}
+  return `<svg viewBox="0 0 100 100" width="${w}" height="${w}" style="background:#0a1024;border-radius:12px;border:1px solid #ffffff22" aria-label="설치 형태 ${esc(L)}">${lab}${pos.map(([x,y],i)=>{const g=Math.min(P-1,Math.floor(i/per));const c=P>1?PADC[PLC[g]]:PADC[t.color||'cyan'];return `<circle data-pad="${i+1}" cx="${x}" cy="${y}" r="${rr}" fill="${hl&&hl[i+1]?PADC[hl[i+1]]:'#111'}" stroke="${c}" stroke-width="1.6"/><text x="${x}" y="${y+rr*.38}" font-size="${rr}" text-anchor="middle" fill="${hl&&hl[i+1]?'#000':'#fff'}" font-weight="700" pointer-events="none">${i+1}</text>`}).join('')}</svg>`}
 
 /* ---------- 진행 준비 화면 ---------- */
 function phReady(){const t=PH.tr;const conn=phPadList().length;const yt=t.video&&/^https?:\/\//.test(t.video)?t.video:'';
